@@ -47,4 +47,3 @@ provider "registry.terraform.io/siderolabs/talos" {
     "zh:fed7718d0cc238fc489414444b28d5610683b4c571e63c53c0cff1bf469d929b",
   ]
 }
-
