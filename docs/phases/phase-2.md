@@ -5,7 +5,7 @@ times per second from inside the cluster.
 
 | Test | Result |
 | --- | --- |
-| Unattended build from scratch | @@BUILD@@ |
+| Unattended build from scratch | 5 min 23 s, all applications `Synced` and `Healthy`; a second run changed nothing |
 | Argo CD takes over Cilium from Talos | No pod restarted, no failed request |
 | Manual change: scaled a Deployment, deleted a Service | Both reverted within 3 s |
 | Change from Git | Applied 105 s after the push, without any action |
@@ -32,3 +32,10 @@ times per second from inside the cluster.
   changes from Git wait until Kubernetes has started it elsewhere.
 - **The initial admin password** stays valid until you change it. Single sign-on is not set
   up yet.
+
+## Not tested yet
+
+- [ ] Logging in through the **Argo CD** tab in the browser. Only the page itself was
+  checked, from inside the playground.
+- [ ] `terraform apply` with the real `labctl` for this phase. The build above used the same
+  setup script and the same machines, created through the iximiuz API.
