@@ -1,0 +1,25 @@
+ipam:
+  mode: kubernetes
+kubeProxyReplacement: true
+# KubePrism: Talos' node-local load balancer for the API server.
+k8sServiceHost: localhost
+k8sServicePort: 7445
+operator:
+  replicas: 1
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+securityContext:
+  capabilities:
+    ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+hubble:
+  relay:
+    enabled: true
+  tls:
+    auto:
+      enabled: true
+      # The default method (helm) writes a CA private key into the rendered YAML.
+      # cronJob generates it inside the cluster instead (docs/adr/0003-no-secrets-in-git.md).
+      method: cronJob
