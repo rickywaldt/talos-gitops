@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render every Helm chart in platform/ to plain YAML in rendered/.
+# Render the Helm charts and Kustomizations in platform/ to plain YAML in rendered/.
 # The output has to be free of secrets and identical on every run: docs/adr/0003.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +13,15 @@ helm template cilium cilium \
   --namespace kube-system \
   --values platform/cilium/values.yaml >rendered/cilium/cilium.yaml
 
-if grep -rlE '^kind: Secret$' rendered/; then
-  echo "The files above contain a Secret and must not be committed" >&2
-  exit 1
-fi
+mkdir -p rendered/argocd
+kubectl kustomize platform/argocd >rendered/argocd/argocd.yaml
+
+# Argo CD ships two empty Secrets that it fills in itself. A Secret with content is refused.
+for file in rendered/*/*.yaml; do
+  if awk 'BEGIN { RS = "\n---\n" }
+    /(^|\n)kind: Secret(\n|$)/ && /\n(data|stringData):/ { found = 1 }
+    END { exit !found }' "$file"; then
+    echo "${file} contains a Secret with content and must not be committed" >&2
+    exit 1
+  fi
+done

@@ -42,5 +42,26 @@ until kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null 2>&
 done
 kubectl -n kube-system rollout status ds/cilium deploy/coredns --timeout=5m
 
+step "Install Argo CD"
+# Same field manager as Argo CD itself, so that it fully owns these objects afterwards.
+kubectl apply --server-side --force-conflicts --field-manager=argocd-controller \
+  -f rendered/argocd/argocd.yaml >/dev/null
+kubectl -n argocd rollout status --timeout=5m \
+  deploy/argocd-redis deploy/argocd-repo-server deploy/argocd-server sts/argocd-application-controller
+
+step "Hand the cluster over to Argo CD"
+repo_url=$(git remote get-url origin)
+git_ref=$(git symbolic-ref --short HEAD 2>/dev/null || git describe --tags --exact-match)
+sed -e "s|@@REPO_URL@@|${repo_url}|g" -e "s|@@GIT_REF@@|${git_ref}|g" ops/root-app.yaml.tmpl |
+  kubectl apply --server-side -f -
+for app in root argocd cilium; do
+  until kubectl -n argocd get application "$app" >/dev/null 2>&1; do sleep 2; done
+  kubectl -n argocd wait application "$app" --timeout=5m \
+    --for=jsonpath='{.status.sync.status}'=Synced
+  kubectl -n argocd wait application "$app" --timeout=5m \
+    --for=jsonpath='{.status.health.status}'=Healthy
+done
+
 step "Done"
-kubectl get nodes -o wide
+kubectl get nodes
+kubectl -n argocd get applications
