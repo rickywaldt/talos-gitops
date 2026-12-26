@@ -2,7 +2,7 @@
 # Checks from the outside whether the platform works. ops/setup.sh runs it after every build.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit
-cd "$(dirname "$0")/.." || exit
+export KUBECONFIG=${KUBECONFIG:-$PWD/_out/kubeconfig}
 app=https://demo.talos.internal
 failed=0
 
@@ -19,7 +19,7 @@ request() { curl --silent --max-time 5 --output /dev/null "$@"; }
 # No --insecure here: these only pass if the certificate is valid and the CA is trusted.
 check "HTTPS with a certificate from the internal CA" 200 \
   "$(request --retry 30 --retry-delay 2 --retry-all-errors --write-out '%{http_code}' "$app")"
-check "HTTP redirects to HTTPS" "301 ${app}/" \
+check "HTTP redirects to HTTPS" "301 ${app}:443/" \
   "$(request --write-out '%{http_code} %{redirect_url}' "${app/https/http}")"
 
 value="written at $(date -u +%T)"
