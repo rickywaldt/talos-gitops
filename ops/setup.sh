@@ -62,15 +62,13 @@ done
 
 ./ops/release-talos-ownership.sh
 
-step "Trust the CA of this cluster and open the demo application"
+step "Trust the CA of this cluster and test the platform"
 # Only the certificate, never the private key.
 kubectl -n cert-manager get secret internal-ca -o jsonpath='{.data.ca\.crt}' | base64 -d |
   sudo tee /usr/local/share/ca-certificates/talos-gitops.crt >/dev/null
 sudo chmod 0644 /usr/local/share/ca-certificates/talos-gitops.crt
-sudo update-ca-certificates >/dev/null
-curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
-  --output /dev/null --write-out 'https://demo.talos.internal answers %{http_code}\n' \
-  https://demo.talos.internal
+sudo update-ca-certificates >/dev/null 2>&1
+./ops/smoke-test.sh
 
 step "Done"
 kubectl get nodes
