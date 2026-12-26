@@ -24,8 +24,14 @@ for ip in 172.16.0.11 172.16.0.12 172.16.0.13; do
 done
 
 step "Build the cluster"
-terraform -chdir=terraform/cluster init -input=false
-terraform -chdir=terraform/cluster apply -input=false -auto-approve
+# Plan to a file, because the plan output would print the whole Cilium manifest three times.
+# The plan file contains secrets, so it goes to _out/ and is removed straight away.
+mkdir -p _out
+plan=$PWD/_out/tfplan
+trap 'rm -f "$plan"' EXIT
+terraform -chdir=terraform/cluster init -input=false -no-color -lockfile=readonly
+terraform -chdir=terraform/cluster plan -input=false -no-color -out="$plan" >/dev/null
+terraform -chdir=terraform/cluster apply -input=false -no-color "$plan"
 
 export KUBECONFIG=$PWD/_out/kubeconfig TALOSCONFIG=$PWD/_out/talosconfig
 step "Wait until the cluster is healthy"
