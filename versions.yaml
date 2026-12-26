@@ -4,5 +4,6 @@ talos: v1.14.7
 talos_schematic: ab1024449cff00f2e27caee13298635e8fd178c6079d4de34a9370a55a54b938
 kubernetes: v1.36.8
 cilium: 1.20.6
+# Argo CD: platform/argocd/kustomization.yaml, because Kustomize cannot read this file.
 terraform: 1.17.3
 helm: v3.19.0

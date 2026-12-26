@@ -22,7 +22,8 @@ The cluster build ran on real VMs. The wrapper around it (`terraform/playground`
 `up.sh` and `down.sh`) was tested against a stand-in for `labctl`: normal build, failed VM
 creation, failed cluster build, retry, change of branch and destroy.
 
-- [ ] One full `terraform apply` and `terraform destroy` with the real `labctl`
+- [x] Full `terraform apply` and `terraform destroy` with the real `labctl`, from an Ubuntu
+  playground: 3 min 52 s to a ready cluster, nothing left behind after the destroy
 
 ## Watch out for
 

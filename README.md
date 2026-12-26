@@ -4,8 +4,8 @@ A three-node Kubernetes platform on Talos Linux, built entirely from this reposi
 with one command. It runs on bare VMs in an [iximiuz Labs](https://labs.iximiuz.com)
 playground.
 
-**Status:** phase 1 of 7. You get a highly available cluster with Cilium. Argo CD
-follows in phase 2. See [docs/phases](docs/phases) for test results.
+**Status:** phase 2 of 7. You get a highly available cluster with Cilium, managed from Git
+by Argo CD. See [docs/phases](docs/phases) for test results.
 
 ## Build it
 
@@ -19,6 +19,13 @@ terraform apply     # VMs, playground and cluster
 terraform destroy   # removes all of it, including the data in the cluster
 ```
 
+When it is ready, the playground page has an **Argo CD** tab that only you can open. Log in
+as `admin`, with the password that this prints on `ops-01`:
+
+```sh
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
 A playground with bare VMs is always private, so you run your own copy. To build from a
 fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 
@@ -29,6 +36,8 @@ fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 | 1 | Your machine | `terraform/playground` creates three VMs and the playground through `labctl` |
 | 2 | `ops-01` | `ansible/ops.yml` installs pinned tools and hardens the machine |
 | 3 | `ops-01` | `terraform/cluster` configures Talos, bootstraps etcd and installs Cilium |
+| 4 | `ops-01` | `ops/setup.sh` installs Argo CD and points it at this repository |
+| 5 | Cluster | Argo CD takes over: `platform/apps` lists everything it manages, itself included |
 
 `ops-01` is an Ubuntu machine next to the cluster. Its shell is already set up for
 `kubectl` and `talosctl`. Why the build is split like this:
@@ -36,9 +45,19 @@ fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 
 ## Change something
 
-- **Versions** live in `versions.yaml`. After changing the Cilium version or its values,
-  run `scripts/render.sh` and commit the result. CI fails if you forget.
-- **Design choices** are explained in [docs/adr](docs/adr).
+Change it here, not in the cluster: Argo CD reverts manual changes within seconds.
+
+1. Edit `platform/<component>`. The Cilium version is in `versions.yaml`, the Argo CD
+   version in `platform/argocd/kustomization.yaml`.
+2. Run `scripts/render.sh`. It needs Helm and kubectl, which `ops-01` has.
+3. Commit both and open a pull request. The diff in `rendered/` is exactly what will change
+   in the cluster. CI fails if you forgot to render.
+4. After the merge, Argo CD applies it within two minutes.
+
+To test a branch first, build a cluster that follows it:
+`terraform apply -var git_ref=<branch>`.
+
+Design choices are explained in [docs/adr](docs/adr).
 
 ## Limits
 

@@ -62,6 +62,8 @@ for app in root argocd cilium; do
     --for=jsonpath='{.status.health.status}'=Healthy
 done
 
+./ops/release-talos-ownership.sh
+
 step "Done"
 kubectl get nodes
 kubectl -n argocd get applications

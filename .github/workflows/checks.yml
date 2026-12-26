@@ -40,10 +40,19 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.19.0
+      - name: Install the kubectl version of the cluster
+        run: |
+          version=$(sed -n 's/^kubernetes: *//p' versions.yaml)
+          url=https://dl.k8s.io/release/${version}/bin/linux/amd64/kubectl
+          curl -fsSLO "$url"
+          echo "$(curl -fsSL "$url.sha256")  kubectl" | sha256sum --check
+          sudo install kubectl /usr/local/bin/kubectl
       - name: rendered/ matches its source
         run: |
           scripts/render.sh
           git diff --exit-code -- rendered/
+      - name: Applications can be built
+        run: kubectl kustomize platform/apps
 
   secrets:
     runs-on: ubuntu-24.04
