@@ -41,27 +41,33 @@ variable "git_ref" {
   }
 }
 
-resource "terraform_data" "playground" {
-  # Changing any of these rebuilds everything from scratch.
-  input = {
-    scripts  = abspath("${path.module}/../../playground")
-    name     = var.name
-    repo_url = var.repo_url
-    git_ref  = var.git_ref
-  }
-  triggers_replace = [var.name, var.repo_url, var.git_ref]
+locals {
+  scripts = abspath("${path.module}/../../playground")
+}
 
-  provisioner "local-exec" {
-    command = "${self.input.scripts}/up.sh"
-    environment = {
-      NAME     = self.input.name
-      REPO_URL = self.input.repo_url
-      GIT_REF  = self.input.git_ref
-    }
-  }
+# Terraform skips the destroy provisioner of a resource whose creation failed, which would
+# leave VMs behind after a failed build. Cleanup is therefore a resource of its own, that
+# always succeeds and is created first and destroyed last.
+resource "terraform_data" "cleanup" {
+  input            = { scripts = local.scripts }
+  triggers_replace = [var.name, var.repo_url, var.git_ref]
 
   provisioner "local-exec" {
     when    = destroy
     command = "${self.input.scripts}/down.sh"
+  }
+}
+
+# Changing any variable rebuilds everything from scratch.
+resource "terraform_data" "playground" {
+  triggers_replace = [terraform_data.cleanup.id]
+
+  provisioner "local-exec" {
+    command = "${local.scripts}/up.sh"
+    environment = {
+      NAME     = var.name
+      REPO_URL = var.repo_url
+      GIT_REF  = var.git_ref
+    }
   }
 }
