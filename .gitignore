@@ -1,0 +1,10 @@
+# Never commit cluster credentials
+kubeconfig
+talosconfig
+secrets.yaml
+controlplane.yaml
+worker.yaml
+/node-*.yaml
+*.tfstate*
+.terraform/
+_out/

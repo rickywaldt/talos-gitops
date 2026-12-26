@@ -1,0 +1,20 @@
+# Cilium replaces both Flannel and kube-proxy.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+# Shared API address, held by one control plane node at a time.
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 172.16.0.10
+link: ens3
+---
+# Nodes are control plane and worker at once, so drop the NoSchedule taint.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete
