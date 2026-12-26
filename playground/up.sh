@@ -48,4 +48,4 @@ labctl playground tasks "$play" --wait --fail-fast --timeout 35m || {
   echo "The build on ops-01 failed. Read ~/setup.log on that machine: ${url}" >&2
   exit 1
 }
-echo "Cluster is ready. Open the ops-01 tab on ${url}"
+echo "Cluster is ready. Open the ops-01 or Argo CD tab on ${url}"

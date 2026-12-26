@@ -78,6 +78,42 @@
           source <(kubectl completion bash)
           source <(talosctl completion bash)
 
+    # The nodes are only reachable from ops-01, and the browser only reaches ops-01.
+    - name: Forward port 8080 to Argo CD on the shared address of the cluster
+      become: true
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.name }}"
+        content: "{{ item.content }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - name: argocd-forward.socket
+          content: |
+            [Socket]
+            ListenStream=0.0.0.0:8080
+            [Install]
+            WantedBy=sockets.target
+        - name: argocd-forward.service
+          content: |
+            [Unit]
+            Requires=argocd-forward.socket
+            After=argocd-forward.socket
+            [Service]
+            ExecStart=/usr/lib/systemd/systemd-socket-proxyd 172.16.0.10:30443
+            DynamicUser=yes
+            PrivateTmp=yes
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Start the forward to Argo CD
+      become: true
+      ansible.builtin.systemd_service:
+        name: argocd-forward.socket
+        state: started
+        enabled: true
+        daemon_reload: true
+
     - name: Harden the SSH server
       become: true
       ansible.builtin.copy:

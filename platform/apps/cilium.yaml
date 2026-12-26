@@ -1,0 +1,25 @@
+# Talos applies this manifest once at bootstrap, because Argo CD cannot start without a
+# network. From then on Argo CD owns it: docs/adr/0005-argocd-owns-the-platform.md
+#
+# There is no finalizer here on purpose: deleting this Application must never delete the
+# network of the cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/rickywaldt/talos-gitops
+    targetRevision: main
+    path: rendered/cilium
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

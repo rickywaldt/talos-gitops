@@ -1,0 +1,40 @@
+# The one Application that is not in Git, because it says which repository and branch to
+# follow. ops/setup.sh fills in the placeholders from its own clone, so a fork or a branch
+# manages itself instead of following main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: @@REPO_URL@@
+    targetRevision: @@GIT_REF@@
+    path: platform/apps
+    kustomize:
+      patches:
+        - target:
+            kind: Application
+          patch: |-
+            - op: replace
+              path: /spec/source/repoURL
+              value: @@REPO_URL@@
+            - op: replace
+              path: /spec/source/targetRevision
+              value: @@GIT_REF@@
+        - target:
+            kind: AppProject
+          patch: |-
+            - op: replace
+              path: /spec/sourceRepos/0
+              value: @@REPO_URL@@
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

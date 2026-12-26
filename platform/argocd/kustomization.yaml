@@ -1,0 +1,34 @@
+# Argo CD itself. Upgrade it by changing the version in the URL and running scripts/render.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+
+patches:
+  # ops-01 forwards its port 8080 to this port, which gives the playground an Argo CD tab.
+  - target: {kind: Service, name: argocd-server}
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/1/nodePort
+        value: 30443
+  # No single sign-on and no notifications yet, so do not run them.
+  - target: {kind: Deployment, name: argocd-dex-server|argocd-notifications-controller}
+    patch: |-
+      - op: add
+        path: /spec/replicas
+        value: 0
+  # Check Git every minute. iximiuz playgrounds are private, so GitHub cannot call a webhook.
+  - target: {kind: ConfigMap, name: argocd-cm}
+    patch: |-
+      - op: add
+        path: /data/timeout.reconciliation
+        value: 60s
+      - op: add
+        path: /data/timeout.reconciliation.jitter
+        value: 10s

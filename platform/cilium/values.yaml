@@ -6,6 +6,7 @@ k8sServiceHost: localhost
 k8sServicePort: 7445
 operator:
   replicas: 2
+  rollOutPods: true
 cgroup:
   autoMount:
     enabled: false
@@ -17,9 +18,18 @@ securityContext:
 hubble:
   relay:
     enabled: true
+    rollOutPods: true
   tls:
     auto:
       enabled: true
       # The default method (helm) writes a CA private key into the rendered YAML.
       # cronJob generates it inside the cluster instead (docs/adr/0003-no-secrets-in-git.md).
       method: cronJob
+# Serve NodePorts on the shared API address too, not only on each node's own address.
+nodePort:
+  addresses: [172.16.0.0/24]
+# Restart the pods when their configuration changes. Without this, a change from Git
+# reaches the ConfigMap but not the running agents.
+rollOutCiliumPods: true
+envoy:
+  rollOutPods: true

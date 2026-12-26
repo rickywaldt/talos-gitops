@@ -1,0 +1,9 @@
+# Everything Argo CD manages. The root application (ops/root-app.yaml.tmpl) reads this folder
+# and fills in the repository and branch the cluster was built from.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - project.yaml
+  - argocd.yaml
+  - cilium.yaml

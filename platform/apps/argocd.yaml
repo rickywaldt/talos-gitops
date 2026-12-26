@@ -1,0 +1,21 @@
+# Argo CD manages itself. ops/setup.sh installs the same manifest once, to get started.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/rickywaldt/talos-gitops
+    targetRevision: main
+    path: rendered/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

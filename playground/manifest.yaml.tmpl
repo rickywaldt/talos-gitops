@@ -48,6 +48,13 @@ playground:
   tabs:
     - kind: terminal
       machine: ops-01
+    - kind: http-port
+      name: Argo CD
+      machine: ops-01
+      number: 8080
+      tls: true
+      # Argo CD refuses to be shown inside another page.
+      target: window
     - kind: serial-console
       machine: node-01
       name: node-01
