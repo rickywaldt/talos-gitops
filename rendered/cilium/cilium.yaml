@@ -210,7 +210,7 @@ data:
   kube-proxy-replacement-healthz-bind-address: ""
   enable-no-service-endpoints-routable: "true"
   bpf-lb-sock: "false"
-  nodeport-addresses: ""
+  nodeport-addresses: "172.16.0.0/24"
   enable-health-check-nodeport: "true"
   enable-dynamic-source-lookup-nodeport: "false"
   enable-health-check-loadbalancer-ip: "false"
@@ -1081,6 +1081,8 @@ spec:
   template:
     metadata:
       annotations:
+        # ensure pods roll when configmap updates
+        cilium.io/cilium-configmap-checksum: "bf38c7ced6e89004114a1b2a6797d1bfeae87265d9b259ffbb804b87f88d01ed"
         kubectl.kubernetes.io/default-container: cilium-agent
       labels:
         k8s-app: cilium
@@ -1590,6 +1592,8 @@ spec:
   template:
     metadata:
       annotations:
+        # ensure pods roll when configmap updates
+        cilium.io/cilium-envoy-configmap-checksum: "0a2d504c968f3c7b2aabdeca89ed4a954deff949ca6a9a31579cdc691ae6d773"
       labels:
         k8s-app: cilium-envoy
         name: cilium-envoy
@@ -1781,6 +1785,8 @@ spec:
   template:
     metadata:
       annotations:
+        # ensure pods roll when configmap updates
+        cilium.io/cilium-configmap-checksum: "bf38c7ced6e89004114a1b2a6797d1bfeae87265d9b259ffbb804b87f88d01ed"
         prometheus.io/port: "9963"
         prometheus.io/scrape: "true"
       labels:
@@ -1923,6 +1929,8 @@ spec:
   template:
     metadata:
       annotations:
+        # ensure pods roll when configmap updates
+        cilium.io/hubble-relay-configmap-checksum: "0aebee6bdee393dd840ea0e068f2efeae387cc07114bb26becb030f0ab1e2397"
       labels:
         k8s-app: hubble-relay
         app.kubernetes.io/name: hubble-relay
