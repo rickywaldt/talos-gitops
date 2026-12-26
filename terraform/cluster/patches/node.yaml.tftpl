@@ -7,10 +7,23 @@ apiVersion: v1alpha1
 kind: KubeProxyConfig
 enabled: false
 ---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: ${installer}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: ${hostname}
+---
 # Shared API address, held by one control plane node at a time.
 apiVersion: v1alpha1
 kind: Layer2VIPConfig
-name: 172.16.0.10
+name: ${vip}
 link: ens3
 ---
 # Nodes are control plane and worker at once, so drop the NoSchedule taint.

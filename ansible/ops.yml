@@ -1,0 +1,125 @@
+---
+# Configures ops-01, the only machine in the playground that is not Talos.
+- name: Configure ops-01
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    bin: /usr/local/bin
+    repo_dir: "{{ playbook_dir | dirname }}"
+    user_home: "{{ ansible_facts['env']['HOME'] }}"
+  vars_files:
+    - ../versions.yaml
+
+  tasks:
+    - name: Install packages
+      become: true
+      ansible.builtin.apt:
+        name: [unzip, jq]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install talosctl
+      become: true
+      ansible.builtin.get_url:
+        url: "https://github.com/siderolabs/talos/releases/download/{{ talos }}/talosctl-linux-amd64"
+        checksum: "sha256:https://github.com/siderolabs/talos/releases/download/{{ talos }}/sha256sum.txt"
+        dest: "{{ bin }}/talosctl"
+        mode: "0755"
+
+    - name: Install kubectl
+      become: true
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kubernetes }}/bin/linux/amd64/kubectl"
+        checksum: "sha256:https://dl.k8s.io/release/{{ kubernetes }}/bin/linux/amd64/kubectl.sha256"
+        dest: "{{ bin }}/kubectl"
+        mode: "0755"
+
+    - name: Download Terraform and Helm
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        checksum: "sha256:{{ item.sums }}"
+        dest: "/tmp/{{ item.url | basename }}"
+        mode: "0644"
+      loop:
+        - url: "https://releases.hashicorp.com/terraform/{{ terraform }}/terraform_{{ terraform }}_linux_amd64.zip"
+          sums: "https://releases.hashicorp.com/terraform/{{ terraform }}/terraform_{{ terraform }}_SHA256SUMS"
+        - url: "https://get.helm.sh/helm-{{ helm }}-linux-amd64.tar.gz"
+          sums: "https://get.helm.sh/helm-{{ helm }}-linux-amd64.tar.gz.sha256sum"
+      loop_control:
+        label: "{{ item.url | basename }}"
+
+    - name: Unpack Terraform
+      become: true
+      ansible.builtin.unarchive:
+        src: "/tmp/terraform_{{ terraform }}_linux_amd64.zip"
+        dest: "{{ bin }}"
+        include: [terraform]
+        remote_src: true
+        mode: "0755"
+
+    - name: Unpack Helm
+      become: true
+      ansible.builtin.unarchive:
+        src: "/tmp/helm-{{ helm }}-linux-amd64.tar.gz"
+        dest: "{{ bin }}"
+        extra_opts: [--strip-components=1]
+        include: [linux-amd64/helm]
+        remote_src: true
+        mode: "0755"
+
+    - name: Point the shell at the cluster
+      ansible.builtin.blockinfile:
+        path: "{{ user_home }}/.bashrc"
+        marker: "# {mark} talos-gitops"
+        block: |
+          export KUBECONFIG={{ repo_dir }}/_out/kubeconfig
+          export TALOSCONFIG={{ repo_dir }}/_out/talosconfig
+          source <(kubectl completion bash)
+          source <(talosctl completion bash)
+
+    - name: Harden the SSH server
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitEmptyPasswords no
+          PermitRootLogin prohibit-password
+          X11Forwarding no
+          MaxAuthTries 4
+        owner: root
+        group: root
+        mode: "0644"
+        backup: false
+      notify: Reload SSH
+
+    - name: Harden the kernel settings
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-hardening.conf
+        content: |
+          kernel.dmesg_restrict = 1
+          kernel.kptr_restrict = 2
+          kernel.unprivileged_bpf_disabled = 1
+          net.ipv4.conf.all.accept_redirects = 0
+          net.ipv4.conf.all.send_redirects = 0
+          net.ipv4.conf.all.accept_source_route = 0
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Apply kernel settings
+
+  handlers:
+    - name: Reload SSH
+      become: true
+      ansible.builtin.shell:
+        cmd: /usr/sbin/sshd -t && systemctl reload ssh
+      changed_when: true
+
+    - name: Apply kernel settings
+      become: true
+      ansible.builtin.command:
+        cmd: sysctl --system
+      changed_when: true

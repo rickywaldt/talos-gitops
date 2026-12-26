@@ -1,0 +1,76 @@
+# iximiuz Labs playground. playground/up.sh replaces the @@...@@ placeholders.
+kind: playground
+name: @@NAME@@
+title: Talos GitOps
+description: "Three-node Talos cluster built from @@REPO_URL@@ (@@GIT_REF@@)"
+categories:
+  - kubernetes
+  - iac
+playground:
+  networks:
+    - name: local
+      subnet: 172.16.0.0/24
+  machines:
+    - name: ops-01
+      users:
+        - name: root
+        - name: laborant
+          default: true
+      drives:
+        - source: ubuntu-24-04
+          mount: /
+          size: 20GiB
+      network:
+        interfaces:
+          - network: local
+            address: 172.16.0.5
+      resources:
+        cpuCount: 1
+        ramSize: 2560MiB
+    - name: node-01
+      bareVM: "@@VM_NODE_01@@"
+      network:
+        interfaces:
+          - network: local
+            address: 172.16.0.11
+    - name: node-02
+      bareVM: "@@VM_NODE_02@@"
+      network:
+        interfaces:
+          - network: local
+            address: 172.16.0.12
+    - name: node-03
+      bareVM: "@@VM_NODE_03@@"
+      network:
+        interfaces:
+          - network: local
+            address: 172.16.0.13
+  tabs:
+    - kind: terminal
+      machine: ops-01
+    - kind: serial-console
+      machine: node-01
+      name: node-01
+    - kind: serial-console
+      machine: node-02
+      name: node-02
+    - kind: serial-console
+      machine: node-03
+      name: node-03
+  initTasks:
+    init_cluster:
+      init: true
+      machine: ops-01
+      user: laborant
+      timeout_seconds: 1800
+      run: |
+        set -euo pipefail
+        git clone --branch "@@GIT_REF@@" --depth 1 "@@REPO_URL@@" "$HOME/talos-gitops"
+        "$HOME/talos-gitops/ops/setup.sh"
+  accessControl:
+    canList:
+      - owner
+    canRead:
+      - owner
+    canStart:
+      - owner
