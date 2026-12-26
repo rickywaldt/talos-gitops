@@ -30,5 +30,7 @@ creation, failed cluster build, retry, change of branch and destroy.
   which it needs to start at all. On a reboot without draining, Kubernetes keeps trying to
   place it on the node that is going down. That left over twenty failed pods, which
   disappeared when the node was back. Upgrades through Terraform drain the node first.
+- **`labctl ssh` does not work from inside another playground,** because it connects straight
+  to the server that hosts the target. Use the browser tab, or run it on your own machine.
 - **Hubble TLS secrets appear a little after the first start,** so `hubble-relay` shows a
   mount error for the first minute.

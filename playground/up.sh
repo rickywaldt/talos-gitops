@@ -36,13 +36,16 @@ for node in 01 02 03; do
 done
 
 labctl playground create "$NAME" --base flexbox -f "$work/manifest.yaml" -q >"$work/name"
-# By default labctl waits until every machine accepts SSH. Talos never does, so that
-# would time out after ten minutes. The init task tells us when the cluster is ready.
-play=$(labctl playground start "$(cat "$work/name")" --skip-wait-ready --skip-wait-init -q)
-echo "Started run ${play}; ops-01 is now building the cluster"
+# Do not let "start" wait for the machines. It waits for SSH, which Talos does not have,
+# and it does so over a direct connection to the server that hosts the playground, which
+# is unreachable from inside another playground. Polling the init task needs neither.
+name=$(cat "$work/name")
+play=$(labctl playground start "$name" --skip-wait-running --skip-wait-ready --skip-wait-init -q)
+url="https://labs.iximiuz.com/playgrounds/${name}/${play}"
+echo "Started ${url}"
+echo "ops-01 is now building the cluster, which takes about five minutes"
 labctl playground tasks "$play" --wait --fail-fast --timeout 35m || {
-  echo "The build on ops-01 failed. Look at ~/setup.log on that machine:" >&2
-  echo "  labctl ssh ${play} --machine ops-01" >&2
+  echo "The build on ops-01 failed. Read ~/setup.log on that machine: ${url}" >&2
   exit 1
 }
-echo "Cluster is ready. Connect with: labctl ssh ${play} --machine ops-01"
+echo "Cluster is ready. Open the ops-01 tab on ${url}"
