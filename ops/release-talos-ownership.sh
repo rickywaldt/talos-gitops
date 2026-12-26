@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 # One line per object: type, name, namespace, and the position of Talos in its owner list.
 owned_by_talos() {
-  kubectl get -f rendered/cilium/cilium.yaml -o json --show-managed-fields | jq -r '
+  kubectl get -f rendered/cilium -o json --show-managed-fields | jq -r '
     .items[]
     | . as $object
     | .metadata.managedFields | to_entries[]

@@ -13,10 +13,33 @@ helm template cilium cilium \
   --namespace kube-system \
   --values platform/cilium/values.yaml >rendered/cilium/cilium.yaml
 
+# In the same folder as Cilium on purpose: docs/adr/0006-gateway-api-with-cilium.md
+kubectl kustomize platform/gateway-api >rendered/cilium/gateway-api.yaml
+
+mkdir -p rendered/cert-manager
+{
+  cat platform/cert-manager/namespace.yaml
+  helm template cert-manager oci://quay.io/jetstack/charts/cert-manager \
+    --version "$(version cert_manager)" \
+    --kube-version "$(version kubernetes)" \
+    --namespace cert-manager \
+    --values platform/cert-manager/values.yaml
+} >rendered/cert-manager/cert-manager.yaml
+
+mkdir -p rendered/external-secrets
+{
+  cat platform/external-secrets/namespace.yaml
+  helm template external-secrets oci://ghcr.io/external-secrets/charts/external-secrets \
+    --version "$(version external_secrets)" \
+    --kube-version "$(version kubernetes)" \
+    --namespace external-secrets \
+    --values platform/external-secrets/values.yaml
+} >rendered/external-secrets/external-secrets.yaml
+
 mkdir -p rendered/argocd
 kubectl kustomize platform/argocd >rendered/argocd/argocd.yaml
 
-# Argo CD ships two empty Secrets that it fills in itself. A Secret with content is refused.
+# Some charts ship empty Secrets that the software fills in itself. A Secret with content is refused.
 for file in rendered/*/*.yaml; do
   if awk 'BEGIN { RS = "\n---\n" }
     /(^|\n)kind: Secret(\n|$)/ && /\n(data|stringData):/ { found = 1 }

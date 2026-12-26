@@ -1,0 +1,16 @@
+crds:
+  enabled: true
+global:
+  # The default is kube-system. Keep everything in one namespace.
+  leaderElection:
+    namespace: cert-manager
+# This check runs as a Helm hook, and Argo CD already waits for the pods.
+startupapicheck:
+  enabled: false
+resources: &small
+  requests: {cpu: 10m, memory: 64Mi}
+  limits: {memory: 256Mi}
+webhook:
+  resources: *small
+cainjector:
+  resources: *small

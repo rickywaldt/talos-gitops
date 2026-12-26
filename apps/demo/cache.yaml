@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: cache}
+  template:
+    metadata:
+      labels: {app: cache}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:9.2.2-alpine
+          command: [valkey-server, /etc/valkey/valkey.conf]
+          ports:
+            - {name: valkey, containerPort: 6379}
+          readinessProbe:
+            tcpSocket: {port: valkey}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/valkey, readOnly: true}
+      volumes:
+        - name: config
+          secret:
+            secretName: cache
+            items:
+              - {key: valkey.conf, path: valkey.conf}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  namespace: demo
+spec:
+  selector: {app: cache}
+  ports:
+    - {name: valkey, port: 6379, targetPort: valkey}

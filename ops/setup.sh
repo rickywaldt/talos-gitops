@@ -54,15 +54,23 @@ repo_url=$(git remote get-url origin)
 git_ref=$(git symbolic-ref --short HEAD 2>/dev/null || git describe --tags --exact-match)
 sed -e "s|@@REPO_URL@@|${repo_url}|g" -e "s|@@GIT_REF@@|${git_ref}|g" ops/root-app.yaml.tmpl |
   kubectl apply --server-side -f -
-for app in root argocd cilium; do
-  until kubectl -n argocd get application "$app" >/dev/null 2>&1; do sleep 2; done
-  kubectl -n argocd wait application "$app" --timeout=5m \
-    --for=jsonpath='{.status.sync.status}'=Synced
-  kubectl -n argocd wait application "$app" --timeout=5m \
-    --for=jsonpath='{.status.health.status}'=Healthy
+kubectl -n argocd wait application root --timeout=5m --for=jsonpath='{.status.sync.status}'=Synced
+for condition in sync.status=Synced health.status=Healthy; do
+  kubectl -n argocd wait application --all --timeout=10m \
+    --for="jsonpath={.status.${condition%=*}}=${condition#*=}"
 done
 
 ./ops/release-talos-ownership.sh
+
+step "Trust the CA of this cluster and open the demo application"
+# Only the certificate, never the private key.
+kubectl -n cert-manager get secret internal-ca -o jsonpath='{.data.ca\.crt}' | base64 -d |
+  sudo tee /usr/local/share/ca-certificates/talos-gitops.crt >/dev/null
+sudo chmod 0644 /usr/local/share/ca-certificates/talos-gitops.crt
+sudo update-ca-certificates >/dev/null
+curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors \
+  --output /dev/null --write-out 'https://demo.talos.internal answers %{http_code}\n' \
+  https://demo.talos.internal
 
 step "Done"
 kubectl get nodes

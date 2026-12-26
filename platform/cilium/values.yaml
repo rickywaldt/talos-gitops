@@ -33,3 +33,13 @@ nodePort:
 rollOutCiliumPods: true
 envoy:
   rollOutPods: true
+# Incoming traffic: platform/gateway holds the Gateway and its address.
+gatewayAPI:
+  enabled: true
+  gatewayClass:
+    # Created in platform/gateway. In this chart it would reach the API server before its
+    # definition does, during the bootstrap.
+    create: "false"
+# Answer ARP for the addresses of LoadBalancer services, like MetalLB in layer 2 mode.
+l2announcements:
+  enabled: true
