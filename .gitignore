@@ -1,10 +1,10 @@
-# Never commit cluster credentials
-kubeconfig
-talosconfig
-secrets.yaml
-controlplane.yaml
-worker.yaml
-/node-*.yaml
+# Terraform state holds the private keys of the cluster. Never commit it.
 *.tfstate*
 .terraform/
+.terraform.tfstate.lock.info
+# Cluster credentials and generated machine configuration
 _out/
+kubeconfig
+talosconfig
+# IDs of the current playground, written by playground/up.sh
+.playground/
