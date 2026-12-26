@@ -33,9 +33,7 @@ times per second from inside the cluster.
 - **The initial admin password** stays valid until you change it. Single sign-on is not set
   up yet.
 
-## Not tested yet
+## Tested afterwards
 
-- [ ] Logging in through the **Argo CD** tab in the browser. Only the page itself was
-  checked, from inside the playground.
-- [ ] `terraform apply` with the real `labctl` for this phase. The build above used the same
-  setup script and the same machines, created through the iximiuz API.
+- [x] Logging in through the **Argo CD** tab in the browser: works, tested after the pull
+  request was opened

@@ -5,7 +5,8 @@ with one command. It runs on bare VMs in an [iximiuz Labs](https://labs.iximiuz.
 playground.
 
 **Status:** phase 3 of 7. You get a highly available cluster, managed from Git by Argo CD,
-with its own certificate authority, generated secrets and a demo application over HTTPS. See [docs/phases](docs/phases) for test results.
+with its own certificate authority, generated secrets and a demo application over HTTPS.
+See [docs/phases](docs/phases) for test results.
 
 ## Build it
 
@@ -57,7 +58,8 @@ Change it here, not in the cluster: Argo CD reverts manual changes within second
 
 1. Edit `platform/<component>` or `apps/<application>`. Versions are in `versions.yaml`,
    except those of Argo CD and Gateway API: see `kustomization.yaml` in their folders.
-2. If the component has a folder in `rendered/`, run `scripts/render.sh`. It needs Helm and kubectl, which `ops-01` has.
+2. If the component has a folder in `rendered/`, run `scripts/render.sh`. It
+   needs Helm and kubectl, which `ops-01` has.
 3. Commit both and open a pull request. The diff in `rendered/` is exactly what will change
    in the cluster. CI fails if you forgot to render.
 4. After the merge, Argo CD applies it within two minutes.

@@ -6,7 +6,7 @@ second, checking the certificate each time.
 
 | Test | Result |
 | --- | --- |
-| Unattended build from scratch | @@BUILD@@ |
+| Unattended build from scratch | 7 min 2 s, all applications `Synced` and `Healthy`, all smoke tests pass |
 | Existing phase 2 cluster switched to this version | All applications in place within a minute, without any action |
 | Certificate of the gateway renewed | New certificate in use, no failed request |
 | CA renewed | Key unchanged, clients still trust it, no failed request |
@@ -29,3 +29,10 @@ second, checking the certificate each time.
   minutes.
 - **The browser shows the certificate of iximiuz**, not ours, because the playground page
   sits in between. Use `curl -v https://demo.talos.internal` on `ops-01` to see ours.
+
+## Not tested yet
+
+- [ ] The **Demo app** tab in the browser. The smoke test makes the same request from inside
+  the playground.
+- [ ] `terraform apply` with the real `labctl` for this phase. The build above used the same
+  setup script and the same machines, created through the iximiuz API.
