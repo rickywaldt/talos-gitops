@@ -21,6 +21,13 @@ owned_by_talos() {
     | @tsv'
 }
 
+# Collected first, so that a failing kubectl stops the script.
+objects=$(owned_by_talos)
+if [[ -z $objects ]]; then
+  echo "Talos owns nothing here"
+  exit 0
+fi
+
 count=0
 while IFS=$'\t' read -r type name namespace index; do
   # "test" makes the patch fail if the list changed in the meantime, instead of removing
@@ -33,5 +40,5 @@ while IFS=$'\t' read -r type name namespace index; do
       {\"op\": \"remove\", \"path\": \"/metadata/managedFields/${index}\"}
     ]" >/dev/null
   count=$((count + 1))
-done < <(owned_by_talos)
+done <<<"$objects"
 echo "Released ${count} objects"
