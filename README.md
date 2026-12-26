@@ -4,8 +4,8 @@ A three-node Kubernetes platform on Talos Linux, built entirely from this reposi
 with one command. It runs on bare VMs in an [iximiuz Labs](https://labs.iximiuz.com)
 playground.
 
-**Status:** phase 2 of 7. You get a highly available cluster with Cilium, managed from Git
-by Argo CD. See [docs/phases](docs/phases) for test results.
+**Status:** phase 3 of 7. You get a highly available cluster, managed from Git by Argo CD,
+with its own certificate authority, generated secrets and a demo application over HTTPS. See [docs/phases](docs/phases) for test results.
 
 ## Build it
 
@@ -26,6 +26,13 @@ as `admin`, with the password that this prints on `ops-01`:
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
+The **Demo app** tab shows a small application that uses the whole platform. On `ops-01`, you
+can also open it with its real certificate:
+
+```sh
+curl -v https://demo.talos.internal
+```
+
 A playground with bare VMs is always private, so you run your own copy. To build from a
 fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 
@@ -38,6 +45,7 @@ fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 | 3 | `ops-01` | `terraform/cluster` configures Talos, bootstraps etcd and installs Cilium |
 | 4 | `ops-01` | `ops/setup.sh` installs Argo CD and points it at this repository |
 | 5 | Cluster | Argo CD takes over: `platform/apps` lists everything it manages, itself included |
+| 6 | `ops-01` | `ops/smoke-test.sh` checks the result from the outside |
 
 `ops-01` is an Ubuntu machine next to the cluster. Its shell is already set up for
 `kubectl` and `talosctl`. Why the build is split like this:
@@ -47,9 +55,9 @@ fork, pass `-var repo_url=https://github.com/<you>/talos-gitops`.
 
 Change it here, not in the cluster: Argo CD reverts manual changes within seconds.
 
-1. Edit `platform/<component>`. The Cilium version is in `versions.yaml`, the Argo CD
-   version in `platform/argocd/kustomization.yaml`.
-2. Run `scripts/render.sh`. It needs Helm and kubectl, which `ops-01` has.
+1. Edit `platform/<component>` or `apps/<application>`. Versions are in `versions.yaml`,
+   except those of Argo CD and Gateway API: see `kustomization.yaml` in their folders.
+2. If the component has a folder in `rendered/`, run `scripts/render.sh`. It needs Helm and kubectl, which `ops-01` has.
 3. Commit both and open a pull request. The diff in `rendered/` is exactly what will change
    in the cluster. CI fails if you forgot to render.
 4. After the merge, Argo CD applies it within two minutes.
