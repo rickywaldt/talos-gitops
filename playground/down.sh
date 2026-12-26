@@ -22,15 +22,17 @@ retry() { # retry <description> <command...>
   done
 }
 
-if [[ -s $work/play ]]; then
-  play=$(cat "$work/play")
-  echo "Stopping run ${play}"
-  labctl playground stop "$play" --grace-period 0s -q || true
-  echo "Removing run (takes a few minutes while the disks are saved)"
-  retry "run ${play}" labctl playground destroy "$play" -q
-fi
 if [[ -s $work/name ]]; then
   name=$(cat "$work/name")
+  # Ask iximiuz for the runs instead of remembering them, so that a start that was
+  # interrupted is found too.
+  plays=$(labctl playground list -q --filter "playground=${name}")
+  for play in $plays; do
+    echo "Stopping run ${play} (takes a few minutes while the disks are saved)"
+    labctl playground stop "$play" --grace-period 0s -q || true
+    echo "Removing run ${play}"
+    retry "run ${play}" labctl playground destroy "$play" -q
+  done
   echo "Removing playground ${name}"
   retry "playground ${name}" labctl playground remove --force "$name"
 fi

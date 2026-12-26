@@ -65,7 +65,9 @@ playground:
       timeout_seconds: 1800
       run: |
         set -euo pipefail
-        git clone --branch "@@GIT_REF@@" --depth 1 "@@REPO_URL@@" "$HOME/talos-gitops"
+        # iximiuz retries a failed init task, so this has to be safe to run again.
+        [ -d "$HOME/talos-gitops" ] ||
+          git clone --branch "@@GIT_REF@@" --depth 1 "@@REPO_URL@@" "$HOME/talos-gitops"
         "$HOME/talos-gitops/ops/setup.sh"
   accessControl:
     canList:
