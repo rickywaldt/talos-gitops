@@ -4,6 +4,9 @@ metadata:
   name: cache
   namespace: demo
 spec:
+  # Stop the old one first. Two caches next to each other would each hold different data.
+  strategy:
+    type: Recreate
   selector:
     matchLabels: {app: cache}
   template:

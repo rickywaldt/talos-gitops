@@ -8,6 +8,7 @@
 # Run it after Argo CD has synced the same manifest that Talos applied. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export KUBECONFIG=${KUBECONFIG:-$PWD/_out/kubeconfig}
 
 # One line per object: type, name, namespace, and the position of Talos in its owner list.
 owned_by_talos() {
