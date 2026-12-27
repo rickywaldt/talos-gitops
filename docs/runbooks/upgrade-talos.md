@@ -5,7 +5,7 @@ Upgrade the operating system of all nodes, one at a time, while applications kee
 | | |
 | --- | --- |
 | **When** | A new patch release of Talos (1.14.x) |
-| **Duration** | About 5 minutes, of which 1 minute per node |
+| **Duration** | 5 to 10 minutes, of which 1 minute per node |
 | **Impact** | A few failed requests when the shared address moves to another node |
 | **Last practised** | 2026-12-27, from 1.14.7 to 1.14.9 |
 
@@ -71,7 +71,9 @@ Run these on `ops-01`, in `~/talos-gitops`. Stop if one of them is not right.
    ```
 
    For each node, you see `SchedulingDisabled` (its workloads move away), `NotReady` (it
-   restarts) and `Ready` with the new version. Only then does the next one start.
+   restarts) and `Ready` with the new version. The next
+   one only starts when all API servers answer and no node is busy, so a line with `Waiting`
+   is normal.
 
 ## Check
 
@@ -82,6 +84,19 @@ talosctl version --short | grep Tag           # three times the new version
 ```
 
 ## When it goes wrong
+
+**`error cordoning node ... TLS handshake timeout`.** The Kubernetes API did not answer in
+time. The node in the message was not touched. The script waits until the cluster is calm and
+tries again, three times at most. When it gives up, find the busy node:
+
+```sh
+for ip in 172.16.0.11 172.16.0.12 172.16.0.13; do
+  talosctl -n $ip read /proc/loadavg         # the first number should be below 3
+done
+kubectl get nodes                            # three times Ready
+```
+
+Then run `./ops/setup.sh` again. It skips the nodes that are done.
 
 **One node does not come back.** Terraform stops there, so the other nodes keep the old
 version and the cluster keeps running. Look at the console of the machine, then at its log:
@@ -110,6 +125,10 @@ kubectl uncordon node-02
 
 ## Notes from the last time
 
+- **An upgrade stopped before the last node.** 36 of the 61 pods had ended up there, with a
+  load of 24 on 3 CPUs, and its API server restarted. The two finished nodes were almost
+  idle, because Kubernetes does not move workloads back. The upgrade now waits for a calm
+  cluster before every node.
 - The three nodes took 53, 65 and 53 seconds.
 - 3 of 1,161 requests to the demo application failed. All of them were while the address of
   the gateway moved.
