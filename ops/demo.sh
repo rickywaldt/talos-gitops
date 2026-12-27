@@ -27,8 +27,8 @@ run "kubectl -n demo delete deployment frontend"
 say "...and Argo CD puts it back"
 run "kubectl -n demo wait deployment/frontend --for=create --timeout=60s && kubectl -n demo rollout status deployment/frontend | tail -1"
 
-say "An image from an unknown source is refused"
-run "kubectl -n demo run test --image=docker.io/library/nginx:1.29.0 --overrides='{\"spec\":{\"containers\":[{\"name\":\"test\",\"image\":\"docker.io/library/nginx:1.29.0\",\"resources\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"16Mi\"},\"limits\":{\"memory\":\"32Mi\"}}}]}}' 2>&1 | grep -o 'Not an approved image.*'"
+say "The rules of the platform apply to everybody, also to administrators"
+run "kubectl create namespace test"
 
 say "Does it all work?"
 run "./ops/smoke-test.sh"
