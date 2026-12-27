@@ -35,6 +35,8 @@ terraform -chdir=terraform/cluster plan -input=false -no-color -out="$plan" >/de
 terraform -chdir=terraform/cluster apply -input=false -no-color "$plan"
 
 export KUBECONFIG=$PWD/_out/kubeconfig TALOSCONFIG=$PWD/_out/talosconfig
+# A copy for people: kubens changes the file, and Terraform would want to undo that.
+install -D -m 0600 "$KUBECONFIG" "$HOME/.kube/config"
 step "Wait until the cluster is healthy"
 until kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null 2>&1 &&
   [[ $(kubectl get nodes --no-headers | wc -l) -eq 3 ]]; do
