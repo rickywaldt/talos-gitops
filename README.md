@@ -46,7 +46,7 @@ Each phase was tested on a new cluster. The [reports](docs/phases) also say what
 
 | Test | Result |
 | --- | --- |
-| Build from nothing | @@BUILD@@, no manual steps |
+| Build from nothing | 7 min 42 s, no manual steps |
 | Upgrade Talos on all nodes | 3 of 1,161 requests to the website failed |
 | Lose all etcd data | Restored from a backup, with the same certificates and passwords |
 | Replace a dead node | No failed requests, back in the cluster in 30 s |
