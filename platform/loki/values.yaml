@@ -27,6 +27,12 @@ singleBinary:
     limits: {memory: 768Mi}
 
 # Everything below is for larger installations.
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
 gateway:
   enabled: false
 lokiCanary:
