@@ -43,7 +43,7 @@ name=$(cat "$work/name")
 play=$(labctl playground start "$name" --skip-wait-running --skip-wait-ready --skip-wait-init -q)
 url="https://labs.iximiuz.com/playgrounds/${name}/${play}"
 echo "Started ${url}"
-echo "ops-01 is now building the cluster, which takes about five minutes"
+echo "ops-01 is now building the cluster, which takes about ten minutes"
 labctl playground tasks "$play" --wait --fail-fast --timeout 35m || {
   echo "The build on ops-01 failed. Read ~/setup.log on that machine: ${url}" >&2
   exit 1
