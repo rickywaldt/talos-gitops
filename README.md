@@ -4,9 +4,9 @@ A three-node Kubernetes platform on Talos Linux, built entirely from this reposi
 with one command. It runs on bare VMs in an [iximiuz Labs](https://labs.iximiuz.com)
 playground.
 
-**Status:** phase 4 of 7. You get a highly available cluster, managed from Git by Argo CD,
-with its own certificate authority, generated secrets, enforced policies, network isolation
-and a demo application over HTTPS.
+**Status:** phase 5 of 7. You get a highly available cluster, managed from Git by Argo CD,
+with its own certificate authority, generated secrets, enforced policies, network isolation,
+monitoring and a demo application over HTTPS.
 See [docs/phases](docs/phases) for test results.
 
 ## Build it
@@ -26,6 +26,12 @@ as `admin`, with the password that this prints on `ops-01`:
 
 ```sh
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+The **Grafana** tab shows the state of the platform and all logs. Log in as `admin` too:
+
+```sh
+kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
 The **Demo app** tab shows a small application that uses the whole platform. On `ops-01`, you
