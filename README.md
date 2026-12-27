@@ -98,7 +98,7 @@ Only `ops-01` can reach the nodes. The build clones the repository there, to
 | `kubectl` | Ask or change anything in Kubernetes | `kubectl get nodes` |
 | `kubens` | Switch to another namespace | `kubens demo` |
 | `talosctl` | Look inside a node, which has no shell or SSH | `talosctl -n 172.16.0.11 dmesg` |
-| `hubble` | See network traffic, and what was blocked | `./ops/demo.sh` shows it |
+| `hubble` | See network traffic, and what was blocked | [Two commands](docs/phases/phase-4.md) |
 | `helm` | Render charts, never to install them | `scripts/render.sh` |
 | `yq`, `jq` | Read YAML and JSON | `yq .talos versions.yaml` |
 
