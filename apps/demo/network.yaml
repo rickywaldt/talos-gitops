@@ -1,0 +1,43 @@
+# Everything is closed by the policy default-deny-network. These rules open what is needed:
+#
+#   gateway --> frontend --> cache
+#                       \--> DNS
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend
+  namespace: demo
+spec:
+  endpointSelector:
+    matchLabels: {app: frontend}
+  ingress:
+    # The gateway of Cilium.
+    - fromEntities: [ingress]
+      toPorts:
+        - ports: [{port: "9898", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels: {app: cache}
+      toPorts:
+        - ports: [{port: "6379", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cache
+  namespace: demo
+spec:
+  endpointSelector:
+    matchLabels: {app: cache}
+  # No egress rule: the cache never starts a connection.
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app: frontend}
+      toPorts:
+        - ports: [{port: "6379", protocol: TCP}]

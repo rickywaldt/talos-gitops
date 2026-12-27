@@ -1,0 +1,56 @@
+# No access to the node: not privileged, no host namespaces, no folders of the host.
+# ISO 27001:2022 A.8.2 Privileged access rights
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: no-privileged-pods
+spec:
+  validationActions: [Audit]
+  # Let the API server check this itself, so that it does not depend on Kyverno being up:
+  # docs/adr/0008-policies-in-the-api-server.md
+  autogen:
+    podControllers:
+      controllers: []
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    # Cilium runs in kube-system and cannot work without these privileges.
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: containers
+      expression: >-
+        variables.podSpec.containers
+        + variables.podSpec.?initContainers.orValue([])
+        + variables.podSpec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c, !c.?securityContext.?privileged.orValue(false))
+      message: Privileged containers are not allowed.
+    - expression: >-
+        !variables.podSpec.?hostNetwork.orValue(false)
+        && !variables.podSpec.?hostPID.orValue(false)
+        && !variables.podSpec.?hostIPC.orValue(false)
+      message: The network, processes and memory of the host are off limits.
+    - expression: >-
+        variables.podSpec.?volumes.orValue([]).all(v, !has(v.hostPath))
+      message: hostPath volumes are not allowed.

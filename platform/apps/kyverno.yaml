@@ -1,0 +1,21 @@
+# Reports on policies and creates the default network rules.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/rickywaldt/talos-gitops
+    targetRevision: main
+    path: rendered/kyverno
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

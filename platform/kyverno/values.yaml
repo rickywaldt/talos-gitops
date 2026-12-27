@@ -1,0 +1,11 @@
+# One copy of each part. The API server checks the policies itself, so nothing is blocked
+# when Kyverno is down: docs/adr/0008-policies-in-the-api-server.md
+admissionController:
+  replicas: 1
+backgroundController:
+  replicas: 1
+reportsController:
+  replicas: 1
+# Only needed for policies that delete things, and there are none.
+cleanupController:
+  enabled: false

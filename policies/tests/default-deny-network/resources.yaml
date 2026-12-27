@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels: {owner: team-a, environment: lab}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels: {owner: platform, environment: lab}

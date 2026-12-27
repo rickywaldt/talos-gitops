@@ -1,0 +1,10 @@
+# The policies of the platform. Each one has good and bad examples in tests/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - no-privileged-pods.yaml
+  - approved-images.yaml
+  - resources-required.yaml
+  - inventory-labels.yaml
+  - default-deny-network.yaml

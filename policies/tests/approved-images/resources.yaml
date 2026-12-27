@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good-tag
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: good-tag}
+  template:
+    metadata:
+      labels: {app: good-tag}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good-digest
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: good-digest}
+  template:
+    metadata:
+      labels: {app: good-digest}
+    spec:
+      containers:
+        - name: app
+          image: quay.io/jetstack/cert-manager-webhook@sha256:0000000000000000000000000000000000000000000000000000000000000000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unknown-registry
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: unknown-registry}
+  template:
+    metadata:
+      labels: {app: unknown-registry}
+    spec:
+      containers:
+        - name: app
+          image: docker.io/library/nginx:1.29.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: look-alike
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: look-alike}
+  template:
+    metadata:
+      labels: {app: look-alike}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan-evil/podinfo:7.1.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: short-name
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: short-name}
+  template:
+    metadata:
+      labels: {app: short-name}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.29.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: latest
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: latest}
+  template:
+    metadata:
+      labels: {app: latest}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:latest
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-tag
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: no-tag}
+  template:
+    metadata:
+      labels: {app: no-tag}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-latest
+  namespace: demo
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: app
+              image: ghcr.io/stefanprodan/podinfo:latest

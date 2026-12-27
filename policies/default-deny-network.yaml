@@ -1,0 +1,41 @@
+# Every application namespace starts closed: no traffic in or out until a rule allows it.
+# ISO 27001:2022 A.8.22 Segregation of networks
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: default-deny-network
+spec:
+  evaluation:
+    # Put the rule back when someone changes or deletes it.
+    synchronize:
+      enabled: true
+    # Also cover namespaces that are older than this policy.
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    # The platform itself is still open: it needs a rule for every connection first.
+    - name: not-a-platform-namespace
+      expression: >-
+        !(object.metadata.name in
+        ['kube-system', 'kube-public', 'kube-node-lease', 'default', 'cilium-secrets',
+        'argocd', 'cert-manager', 'external-secrets', 'gateway', 'kyverno'])
+  variables:
+    - name: networkPolicy
+      expression: >-
+        [{
+          "apiVersion": dyn("networking.k8s.io/v1"),
+          "kind": dyn("NetworkPolicy"),
+          "metadata": dyn({"name": "default-deny"}),
+          "spec": dyn({
+            "podSelector": dyn({}),
+            "policyTypes": dyn(["Ingress", "Egress"])
+          })
+        }]
+  generate:
+    - expression: generator.apply(object.metadata.name, variables.networkPolicy)

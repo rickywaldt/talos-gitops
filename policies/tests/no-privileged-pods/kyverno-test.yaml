@@ -1,0 +1,27 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: no-privileged-pods
+policies: [../../no-privileged-pods.yaml]
+resources: [resources.yaml]
+results:
+  - policy: no-privileged-pods
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [demo/good]
+    result: pass
+  - policy: no-privileged-pods
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [demo/privileged, demo/privileged-init, demo/host-network, demo/host-pid, demo/host-path]
+    result: fail
+  - policy: no-privileged-pods
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [demo/privileged-deployment]
+    result: fail
+  - policy: no-privileged-pods
+    isValidatingPolicy: true
+    kind: CronJob
+    resources: [demo/privileged-cronjob]
+    result: fail

@@ -11,6 +11,8 @@ resources:
   - external-secrets.yaml
   - pki.yaml
   - gateway.yaml
+  - kyverno.yaml
+  - policies.yaml
   - demo.yaml
 
 patches:
