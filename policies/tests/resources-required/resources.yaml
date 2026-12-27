@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: good
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: good}
+  template:
+    metadata:
+      labels: {app: good}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nothing-set
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: nothing-set}
+  template:
+    metadata:
+      labels: {app: nothing-set}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-memory-limit
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: no-memory-limit}
+  template:
+    metadata:
+      labels: {app: no-memory-limit}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-cpu-request
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: no-cpu-request}
+  template:
+    metadata:
+      labels: {app: no-cpu-request}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+          resources:
+            requests: {memory: 32Mi}
+            limits: {memory: 64Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: init-container-forgotten
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: init-container-forgotten}
+  template:
+    metadata:
+      labels: {app: init-container-forgotten}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+      initContainers:
+        - name: init
+          image: ghcr.io/stefanprodan/podinfo:7.1.0

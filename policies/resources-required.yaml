@@ -1,0 +1,56 @@
+# Every container says how much CPU and memory it needs, and has a memory limit.
+# There is no CPU limit on purpose: it slows a container down even when the node is idle.
+# ISO 27001:2022 A.8.6 Capacity management
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: resources-required
+  labels:
+    reports.kyverno.io/enabled: "true"
+spec:
+  matchConstraints:
+    # kube-system holds Cilium and the control plane, which need more than this allows.
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: containers
+      expression: >-
+        variables.podSpec.containers + variables.podSpec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+        c.?resources.?requests.?cpu.hasValue()
+        && c.?resources.?requests.?memory.hasValue()
+        && c.?resources.?limits.?memory.hasValue())
+      messageExpression: >-
+        'Set requests.cpu, requests.memory and limits.memory on: ' + variables.containers.filter(c,
+        !(c.?resources.?requests.?cpu.hasValue()
+        && c.?resources.?requests.?memory.hasValue()
+        && c.?resources.?limits.?memory.hasValue())).map(c, c.name).join(', ')
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: resources-required
+spec:
+  policyName: resources-required
+  validationActions: [Deny, Audit]

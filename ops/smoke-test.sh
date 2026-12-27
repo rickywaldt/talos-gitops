@@ -33,4 +33,36 @@ check "The cache refuses a client without the password" "NOAUTH Authentication r
 check "The browser tab reaches the application" 200 \
   "$(request --insecure --header "Host: ${app#https://}" --write-out '%{http_code}' https://127.0.0.1:8443)"
 
+# Policies. The API server refuses these, a dry run is enough to see it.
+refused() { # refused <description> <policy> <kubectl arguments...>
+  local what=$1 policy=$2 out
+  shift 2
+  out=$(kubectl "$@" --dry-run=server 2>&1)
+  if grep -q "ValidatingAdmissionPolicy '${policy}'" <<<"$out"; then
+    echo "PASS  $what"
+  else
+    echo "FAIL  $what: ${out}"
+    failed=1
+  fi
+}
+refused "An image from an unknown source is refused" approved-images \
+  -n demo create deployment test --image=docker.io/library/nginx:1.29.0
+refused "A container without resource settings is refused" resources-required \
+  -n demo create deployment test --image=ghcr.io/stefanprodan/podinfo:7.1.0
+refused "A namespace without an owner is refused" inventory-labels create namespace test
+
+# Network. The first one proves that the other two fail because of a rule.
+connect() { # connect <namespace> <workload> <host> <port>
+  if kubectl -n "$1" exec "$2" -- timeout 3 sh -c "nc -z $3 $4" >/dev/null 2>&1; then
+    echo open
+  else
+    echo closed
+  fi
+}
+check "The frontend reaches the cache" open "$(connect demo deploy/frontend cache 6379)"
+check "The frontend does not reach Argo CD" closed \
+  "$(connect demo deploy/frontend argocd-server.argocd 443)"
+check "Argo CD does not reach the cache" closed \
+  "$(connect argocd deploy/argocd-redis cache.demo 6379)"
+
 exit "$failed"

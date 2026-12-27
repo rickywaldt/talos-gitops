@@ -1,0 +1,56 @@
+# No access to the node: not privileged, no host namespaces, no folders of the host.
+# ISO 27001:2022 A.8.2 Privileged access rights
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: no-privileged-pods
+  labels:
+    reports.kyverno.io/enabled: "true"
+spec:
+  matchConstraints:
+    # kube-system holds Cilium and the control plane, which need more than this allows.
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: containers
+      expression: >-
+        variables.podSpec.containers + variables.podSpec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c, !c.?securityContext.?privileged.orValue(false))
+      message: Privileged containers are not allowed.
+    - expression: >-
+        !variables.podSpec.?hostNetwork.orValue(false)
+        && !variables.podSpec.?hostPID.orValue(false)
+        && !variables.podSpec.?hostIPC.orValue(false)
+      message: The network, processes and memory of the host are off limits.
+    - expression: >-
+        variables.podSpec.?volumes.orValue([]).all(v, !has(v.hostPath))
+      message: hostPath volumes are not allowed.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: no-privileged-pods
+spec:
+  policyName: no-privileged-pods
+  validationActions: [Deny, Audit]

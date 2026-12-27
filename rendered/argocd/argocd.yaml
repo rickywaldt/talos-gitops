@@ -2,6 +2,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   labels:
+    environment: lab
+    owner: platform
     pod-security.kubernetes.io/enforce: restricted
   name: argocd
 ---
@@ -35250,6 +35252,12 @@ spec:
           name: webhook
         - containerPort: 8080
           name: metrics
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -35393,6 +35401,12 @@ spec:
         - containerPort: 5556
         - containerPort: 5557
         - containerPort: 5558
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -35419,6 +35433,12 @@ spec:
         image: quay.io/argoproj/argocd:v3.6.7
         imagePullPolicy: Always
         name: copyutil
+        resources:
+          limits:
+            memory: 512Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -35544,6 +35564,12 @@ spec:
           tcpSocket:
             port: 9001
         name: argocd-notifications-controller
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -35643,6 +35669,12 @@ spec:
         name: redis
         ports:
         - containerPort: 6379
+        resources:
+          limits:
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -35657,6 +35689,12 @@ spec:
         image: quay.io/argoproj/argocd:v3.6.7
         imagePullPolicy: IfNotPresent
         name: secret-init
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -36020,6 +36058,12 @@ spec:
             port: 8084
           initialDelaySeconds: 5
           periodSeconds: 10
+        resources:
+          limits:
+            memory: 768Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -36059,6 +36103,12 @@ spec:
         - -c
         image: quay.io/argoproj/argocd:v3.6.7
         name: copyutil
+        resources:
+          limits:
+            memory: 512Mi
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -36577,6 +36627,12 @@ spec:
             port: 8080
           initialDelaySeconds: 3
           periodSeconds: 30
+        resources:
+          limits:
+            memory: 384Mi
+          requests:
+            cpu: 20m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -37081,6 +37137,12 @@ spec:
             port: 8082
           initialDelaySeconds: 5
           periodSeconds: 10
+        resources:
+          limits:
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

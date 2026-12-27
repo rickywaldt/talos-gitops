@@ -54,6 +54,23 @@ jobs:
       - name: Applications can be built
         run: kubectl kustomize platform/apps
 
+  policies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the Kyverno CLI
+        run: |
+          version=$(sed -n 's/^kyverno: *//p' versions.yaml)
+          file=kyverno-cli_${version}_linux_x86_64.tar.gz
+          url=https://github.com/kyverno/kyverno/releases/download/${version}
+          curl -fsSLO "$url/$file"
+          curl -fsSL "$url/checksums.txt" | grep " $file\$" | sha256sum --check
+          sudo tar -xzf "$file" -C /usr/local/bin kyverno
+      - name: Policies accept and refuse the right things
+        run: kyverno test policies/tests
+      - name: This repository follows its own policies
+        run: scripts/check-policies.sh
+
   secrets:
     runs-on: ubuntu-24.04
     steps:

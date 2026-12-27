@@ -6,6 +6,9 @@ kubernetes: v1.36.8
 cilium: 1.20.6
 cert_manager: v1.21.4
 external_secrets: 3.0.0
+kyverno: v1.20.0
+kyverno_chart: 3.10.0
+hubble: v1.20.6
 # Argo CD and Gateway API: platform/{argocd,gateway-api}/kustomization.yaml, because Kustomize
 # cannot read this file.
 terraform: 1.17.3

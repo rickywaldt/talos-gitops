@@ -40,7 +40,7 @@
         dest: "{{ bin }}/kubectl"
         mode: "0755"
 
-    - name: Download Terraform and Helm
+    - name: Download Terraform, Helm and Hubble
       ansible.builtin.get_url:
         url: "{{ item.url }}"
         checksum: "sha256:{{ item.sums }}"
@@ -51,6 +51,8 @@
           sums: "https://releases.hashicorp.com/terraform/{{ terraform }}/terraform_{{ terraform }}_SHA256SUMS"
         - url: "https://get.helm.sh/helm-{{ helm }}-linux-amd64.tar.gz"
           sums: "https://get.helm.sh/helm-{{ helm }}-linux-amd64.tar.gz.sha256sum"
+        - url: "https://github.com/cilium/hubble/releases/download/{{ hubble }}/hubble-linux-amd64.tar.gz"
+          sums: "https://github.com/cilium/hubble/releases/download/{{ hubble }}/hubble-linux-amd64.tar.gz.sha256sum"
       loop_control:
         label: "{{ item.url | basename }}"
 
@@ -71,6 +73,17 @@
         extra_opts: [--strip-components=1]
         include: [linux-amd64/helm]
         remote_src: true
+        mode: "0755"
+
+    - name: Unpack Hubble
+      become: true
+      ansible.builtin.unarchive:
+        src: /tmp/hubble-linux-amd64.tar.gz
+        dest: "{{ bin }}"
+        include: [hubble]
+        remote_src: true
+        owner: root
+        group: root
         mode: "0755"
 
     - name: Point the shell at the cluster

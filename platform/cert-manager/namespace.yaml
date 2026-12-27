@@ -3,5 +3,7 @@ kind: Namespace
 metadata:
   name: cert-manager
   labels:
+    owner: platform
+    environment: lab
     pod-security.kubernetes.io/enforce: restricted
 ---

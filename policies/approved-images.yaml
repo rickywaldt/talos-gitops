@@ -1,0 +1,69 @@
+# Only images from sources we trust, with a fixed version.
+# ISO 27001:2022 A.8.19 Installation of software on operational systems
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: approved-images
+  labels:
+    reports.kyverno.io/enabled: "true"
+spec:
+  matchConstraints:
+    # kube-system holds Cilium and the control plane, which need more than this allows.
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: containers
+      expression: >-
+        variables.podSpec.containers + variables.podSpec.?initContainers.orValue([])
+    # Written as organisation, not only as registry: anyone can publish on ghcr.io.
+    - name: approved
+      expression: >-
+        [
+          'docker.io/valkey/',
+          'ghcr.io/dexidp/',
+          'ghcr.io/external-secrets/',
+          'ghcr.io/stefanprodan/',
+          'public.ecr.aws/docker/library/',
+          'quay.io/argoproj/',
+          'quay.io/jetstack/',
+          'reg.kyverno.io/kyverno/'
+        ]
+  validations:
+    - expression: >-
+        variables.containers.all(c, variables.approved.exists(prefix, c.image.startsWith(prefix)))
+      messageExpression: >-
+        'Not an approved image: ' + variables.containers.filter(c,
+        !variables.approved.exists(prefix, c.image.startsWith(prefix))).map(c, c.image).join(', ')
+    # A digest or a tag, and the tag is not "latest". The tag comes after the last slash,
+    # because a registry can have a port.
+    - expression: >-
+        variables.containers.all(c, c.image.contains('@sha256:')
+        || (c.image.split('/').reverse()[0].contains(':') && !c.image.endsWith(':latest')))
+      message: Give every image a fixed version, not "latest".
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: approved-images
+spec:
+  policyName: approved-images
+  validationActions: [Deny, Audit]

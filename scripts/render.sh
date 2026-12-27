@@ -36,6 +36,18 @@ mkdir -p rendered/external-secrets
     --values platform/external-secrets/values.yaml
 } >rendered/external-secrets/external-secrets.yaml
 
+mkdir -p rendered/kyverno
+{
+  cat platform/kyverno/namespace.yaml
+  # The hooks are for upgrades and removal with Helm itself. Argo CD does both here.
+  helm template kyverno oci://ghcr.io/kyverno/charts/kyverno \
+    --version "$(version kyverno_chart)" \
+    --kube-version "$(version kubernetes)" \
+    --namespace kyverno \
+    --no-hooks --skip-tests \
+    --values platform/kyverno/values.yaml
+} >rendered/kyverno/kyverno.yaml
+
 mkdir -p rendered/argocd
 kubectl kustomize platform/argocd >rendered/argocd/argocd.yaml
 

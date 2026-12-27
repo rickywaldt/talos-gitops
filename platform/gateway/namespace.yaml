@@ -3,4 +3,6 @@ kind: Namespace
 metadata:
   name: gateway
   labels:
+    owner: platform
+    environment: lab
     pod-security.kubernetes.io/enforce: restricted
