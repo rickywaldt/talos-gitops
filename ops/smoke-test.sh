@@ -92,11 +92,15 @@ eventually() { # eventually <description> <expected> <command...>
   done
   check "$what" "$expected" "$actual"
 }
-eventually "Prometheus measures all three nodes" 3 prometheus 'sum(up{job="node-exporter"})'
+eventually "Prometheus measures all three nodes" 3 prometheus 'count(count by (node) (up{job="node-exporter"} == 1))'
 eventually "Prometheus can measure everything it should" 0 \
   prometheus 'count(up == 0) or vector(0)'
 eventually "No alert is going off" 0 prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)'
 eventually "The logs of the application are in Loki" 1 query loki:3100 /loki/api/v1/query \
   'sum(count_over_time({namespace="demo"}[1h])) > bool 0'
+
+# Backups.
+check "There is an etcd backup of the last two hours" yes \
+  "$([[ -n $(find "$HOME/etcd-backups" -name 'etcd-*.db' -size +1M -mmin -120 2>/dev/null) ]] && echo yes || echo no)"
 
 exit "$failed"

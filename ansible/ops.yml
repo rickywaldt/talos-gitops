@@ -136,6 +136,39 @@
       loop_control:
         label: "{{ item.name }}"
 
+    - name: Create the hourly etcd backup
+      become: true
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.name }}"
+        content: "{{ item.content }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - name: etcd-backup.service
+          content: |
+            [Service]
+            Type=oneshot
+            User={{ ansible_facts['user_id'] }}
+            ExecStart={{ repo_dir }}/ops/backup-etcd.sh
+        - name: etcd-backup.timer
+          content: |
+            [Timer]
+            OnCalendar=hourly
+            Persistent=true
+            [Install]
+            WantedBy=timers.target
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Start the hourly etcd backup
+      become: true
+      ansible.builtin.systemd_service:
+        name: etcd-backup.timer
+        state: started
+        enabled: true
+        daemon_reload: true
+
     - name: Resolve the names behind the gateway
       become: true
       ansible.builtin.lineinfile:

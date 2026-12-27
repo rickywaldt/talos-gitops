@@ -53,6 +53,17 @@ spec:
         - name: data
           emptyDir: {}
 ---
+# Maintenance may not take both copies away at once.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: demo
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: frontend}
+---
 apiVersion: v1
 kind: Service
 metadata:

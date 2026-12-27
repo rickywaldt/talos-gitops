@@ -35,7 +35,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(up{job=\"node-exporter\"})",
+          "expr": "count(count by (node) (up{job=\"node-exporter\"} == 1))",
           "instant": true
         }
       ],
@@ -74,7 +74,7 @@
     },
     {
       "id": 2,
-      "title": "Applications not in sync or not healthy",
+      "title": "Applications with a problem",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -124,7 +124,8 @@
           ]
         },
         "textMode": "auto"
-      }
+      },
+      "description": "Not in sync with Git, or not healthy."
     },
     {
       "id": 3,
@@ -262,7 +263,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}",
+          "expr": "max by (node) (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})",
           "legendFormat": "{{node}}"
         }
       ],
