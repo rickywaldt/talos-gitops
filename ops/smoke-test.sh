@@ -74,12 +74,12 @@ check "Argo CD does not reach the cache" closed \
 # Monitoring.
 check "Grafana is reachable over HTTPS" 200 \
   "$(request --write-out '%{http_code}' https://grafana.talos.internal/api/health)"
-# shellcheck disable=SC2329 # called through eventually
+# shellcheck disable=SC2329,SC2317 # called through eventually
 query() { # query <service:port> <path> <query>: the first value, asked through the API server
   kubectl get --raw "/api/v1/namespaces/monitoring/services/$1/proxy$2?query=$(jq -rn --arg q "$3" '$q|@uri')" |
     jq -r '.data.result[0].value[1] // "nothing"'
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2329,SC2317
 prometheus() { query monitoring-prometheus:9090 /api/v1/query "$1"; }
 # Right after a build, some software has not been measured or has not logged anything yet.
 eventually() { # eventually <description> <expected> <command...>
