@@ -30,6 +30,7 @@ mkdir -p _out
 plan=$PWD/_out/tfplan
 trap 'rm -f "$plan"' EXIT
 terraform -chdir=terraform/cluster init -input=false -no-color -lockfile=readonly
+if [[ -s _out/kubeconfig ]]; then ./ops/upgrade-nodes.sh; fi
 terraform -chdir=terraform/cluster plan -input=false -no-color -out="$plan" >/dev/null
 terraform -chdir=terraform/cluster apply -input=false -no-color "$plan"
 
