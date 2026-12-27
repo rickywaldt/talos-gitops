@@ -1,0 +1,65 @@
+# Persistent volumes in a folder on the node (Talos: UserVolumeConfig local-path-provisioner).
+# There is no replication: a volume is as reliable as the node it is on.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Not in a namespace of its own: it starts pods that write to the node, which the policies
+# only allow in kube-system.
+namespace: kube-system
+
+resources:
+  - https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.39/deploy/local-path-storage.yaml
+
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: local-path-storage
+  - patch: |-
+      apiVersion: storage.k8s.io/v1
+      kind: StorageClass
+      metadata:
+        name: local-path
+        annotations:
+          storageclass.kubernetes.io/is-default-class: "true"
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: local-path-provisioner
+        namespace: local-path-storage
+      spec:
+        template:
+          spec:
+            containers:
+              - name: local-path-provisioner
+                resources:
+                  requests: {cpu: 10m, memory: 32Mi}
+                  limits: {memory: 128Mi}
+  # The helper uses the same image as the provisioner, instead of the newest busybox.
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: local-path-config
+        namespace: local-path-storage
+      data:
+        config.json: |-
+          {"nodePathMap": [{
+            "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+            "paths": ["/var/mnt/local-path-provisioner"]
+          }]}
+        helperPod.yaml: |-
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: helper-pod
+          spec:
+            priorityClassName: system-node-critical
+            containers:
+              - name: helper-pod
+                image: docker.io/rancher/local-path-provisioner:v0.0.39
+                resources:
+                  requests: {cpu: 10m, memory: 16Mi}
+                  limits: {memory: 64Mi}

@@ -13,6 +13,7 @@
       - {name: argocd, port: 8080, target: "172.16.0.10:30443"}
       # The gateway.
       - {name: gateway, port: 8443, target: "172.16.0.20:443"}
+      - {name: grafana, port: 3000, target: "172.16.0.10:30300"}
   vars_files:
     - ../versions.yaml
 
@@ -139,8 +140,8 @@
       become: true
       ansible.builtin.lineinfile:
         path: /etc/hosts
-        regexp: '\sdemo\.talos\.internal$'
-        line: 172.16.0.20 demo.talos.internal
+        regexp: '^172\.16\.0\.20\s'
+        line: 172.16.0.20 demo.talos.internal grafana.talos.internal
 
     - name: Harden the SSH server
       become: true

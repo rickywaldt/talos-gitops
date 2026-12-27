@@ -1,0 +1,56 @@
+# Few alerts on purpose. Each one means that somebody has to do something.
+# The tests in tests/ run in CI.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform
+spec:
+  groups:
+    - name: platform
+      rules:
+        # Measured directly on the node. What Kubernetes says about a node comes from a pod,
+        # and that pod can be on the node that failed.
+        - alert: NodeDown
+          expr: up{job="node-exporter"} == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: "Node {{ $labels.node }} does not respond"
+            description: >-
+              The cluster keeps running with two nodes, but not with one. Check the console of
+              the machine and "talosctl -n <address> dmesg".
+
+        # Certificates are renewed 30 days before they expire. So this means that renewing
+        # has failed for over a week.
+        - alert: CertificateNotRenewed
+          expr: >-
+            min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds)
+            - time() < 21 * 24 * 3600
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not renewed"
+            description: >-
+              It expires in {{ $value | humanizeDuration }}. Check "kubectl describe
+              certificate" and the log of cert-manager.
+
+        - alert: ApplicationNotInSync
+          expr: >-
+            max by (name) (
+            argocd_app_info{sync_status!="Synced"} or argocd_app_info{health_status!="Healthy"})
+            == 1
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Application {{ $labels.name }} does not match Git or is not healthy"
+            description: >-
+              Open the application in Argo CD. A failed sync shows the error at the top.
+
+        # Without this one, the alerts above go quiet when their measurements stop.
+        - alert: TargetDown
+          expr: up{job!="node-exporter"} == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "Prometheus cannot measure {{ $labels.job }} ({{ $labels.instance }})"
+            description: Alerts that depend on it do not work at the moment.

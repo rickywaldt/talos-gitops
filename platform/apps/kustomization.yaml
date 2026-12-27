@@ -13,6 +13,11 @@ resources:
   - gateway.yaml
   - kyverno.yaml
   - policies.yaml
+  - storage.yaml
+  - kube-prometheus-stack.yaml
+  - loki.yaml
+  - alloy.yaml
+  - monitoring.yaml
   - demo.yaml
 
 patches:

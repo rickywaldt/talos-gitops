@@ -38,6 +38,7 @@ spec:
     - name: approved
       expression: >-
         [
+          'docker.io/grafana/',
           'docker.io/valkey/',
           'ghcr.io/dexidp/',
           'ghcr.io/external-secrets/',
@@ -45,7 +46,10 @@ spec:
           'public.ecr.aws/docker/library/',
           'quay.io/argoproj/',
           'quay.io/jetstack/',
-          'reg.kyverno.io/kyverno/'
+          'quay.io/prometheus/',
+          'quay.io/prometheus-operator/',
+          'reg.kyverno.io/kyverno/',
+          'registry.k8s.io/kube-state-metrics/'
         ]
   validations:
     - expression: >-

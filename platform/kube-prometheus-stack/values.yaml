@@ -1,0 +1,147 @@
+fullnameOverride: monitoring
+
+# Only our own alerts and dashboard: platform/monitoring. The chart brings over a hundred
+# rules, and an alert that nobody reads is worse than none.
+defaultRules:
+  create: false
+
+# Talos only offers these on the node itself, and the API server has a very large number of
+# metrics. Switch on what a dashboard or alert uses.
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+kubelet:
+  serviceMonitor:
+    cAdvisorInterval: 30s
+
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  resources: &small
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+
+# Two copies on different nodes, each with its own data. Otherwise the node that fails could
+# be the one that has to raise the alarm.
+prometheus:
+  prometheusSpec:
+    replicas: 2
+    podAntiAffinity: hard
+    retention: 24h
+    retentionSize: 4GB
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    resources:
+      requests: {cpu: 100m, memory: 384Mi}
+      limits: {memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 5Gi}
+    # Every ServiceMonitor and PrometheusRule counts, not only those of this chart.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    replicas: 2
+    podAntiAffinity: hard
+    # The configuration is a Secret, because it can hold passwords. So it is not in Git, and
+    # without one, alerts are only visible in Alertmanager and Grafana.
+    useExistingSecret: true
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
+
+kube-state-metrics:
+  fullnameOverride: kube-state-metrics
+  resources: *small
+
+prometheus-node-exporter:
+  fullnameOverride: node-exporter
+  # It reads the files and network of the node, which is only allowed in kube-system.
+  namespaceOverride: kube-system
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 64Mi}
+  prometheus:
+    monitor:
+      # So that an alert says "node-02" instead of an IP address.
+      relabelings:
+        - {sourceLabels: [__meta_kubernetes_pod_node_name], targetLabel: node}
+
+grafana:
+  fullnameOverride: grafana
+  defaultDashboardsEnabled: false
+  # platform/monitoring creates this Secret with External Secrets.
+  admin:
+    existingSecret: grafana-admin
+    userKey: user
+    passwordKey: password
+  # ops-01 forwards its port 3000 to this port, which gives the playground a Grafana tab.
+  service:
+    type: NodePort
+    nodePort: 30300
+  # Everything Grafana shows is in Git, so it stores nothing itself and needs no sidecars.
+  sidecar:
+    dashboards:
+      enabled: false
+    datasources:
+      enabled: false
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          url: http://monitoring-prometheus:9090
+          isDefault: true
+        - name: Loki
+          uid: loki
+          type: loki
+          url: http://loki:3100
+        - name: Alertmanager
+          uid: alertmanager
+          type: alertmanager
+          url: http://monitoring-alertmanager:9093
+          jsonData: {implementation: prometheus}
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: git
+          type: file
+          options: {path: /var/lib/grafana/dashboards/git}
+  dashboardsConfigMaps:
+    git: grafana-dashboards
+  grafana.ini:
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  testFramework:
+    enabled: false

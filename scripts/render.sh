@@ -3,55 +3,42 @@
 # The output has to be free of secrets and identical on every run: docs/adr/0003.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version() { sed -n "s/^$1: *//p" versions.yaml; }
+version() { sed -n "s/^$1: *\([^ ]*\).*/\1/p" versions.yaml; }
 
-mkdir -p rendered/cilium
-helm template cilium cilium \
-  --repo https://helm.cilium.io \
-  --version "$(version cilium)" \
-  --kube-version "$(version kubernetes)" \
-  --namespace kube-system \
-  --values platform/cilium/values.yaml >rendered/cilium/cilium.yaml
+chart() { # chart <folder> <chart> <key in versions.yaml> <namespace> [helm arguments...]
+  local name=$1 chart=$2 key=$3 namespace=$4
+  shift 4
+  mkdir -p "rendered/${name}"
+  {
+    if [[ -f platform/${name}/namespace.yaml ]]; then cat "platform/${name}/namespace.yaml"; fi
+    helm template "$name" "$chart" \
+      --version "$(version "$key")" \
+      --kube-version "$(version kubernetes)" \
+      --namespace "$namespace" \
+      --values "platform/${name}/values.yaml" "$@"
+  } >"rendered/${name}/${name}.yaml"
+}
+
+chart cilium cilium cilium kube-system --repo https://helm.cilium.io
+chart cert-manager oci://quay.io/jetstack/charts/cert-manager cert_manager cert-manager
+chart external-secrets oci://ghcr.io/external-secrets/charts/external-secrets \
+  external_secrets external-secrets
+# The hooks are for upgrades and removal with Helm itself. Argo CD does both here.
+chart kyverno oci://ghcr.io/kyverno/charts/kyverno kyverno_chart kyverno --no-hooks --skip-tests
+chart kube-prometheus-stack oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack \
+  kube_prometheus_stack monitoring --include-crds --no-hooks --skip-tests
+chart loki oci://ghcr.io/grafana-community/helm-charts/loki loki monitoring --no-hooks --skip-tests
+chart alloy alloy alloy kube-system --repo https://grafana.github.io/helm-charts
 
 # In the same folder as Cilium on purpose: docs/adr/0006-gateway-api-with-cilium.md
 kubectl kustomize platform/gateway-api >rendered/cilium/gateway-api.yaml
+for name in argocd storage; do
+  mkdir -p "rendered/${name}"
+  kubectl kustomize "platform/${name}" >"rendered/${name}/${name}.yaml"
+done
 
-mkdir -p rendered/cert-manager
-{
-  cat platform/cert-manager/namespace.yaml
-  helm template cert-manager oci://quay.io/jetstack/charts/cert-manager \
-    --version "$(version cert_manager)" \
-    --kube-version "$(version kubernetes)" \
-    --namespace cert-manager \
-    --values platform/cert-manager/values.yaml
-} >rendered/cert-manager/cert-manager.yaml
-
-mkdir -p rendered/external-secrets
-{
-  cat platform/external-secrets/namespace.yaml
-  helm template external-secrets oci://ghcr.io/external-secrets/charts/external-secrets \
-    --version "$(version external_secrets)" \
-    --kube-version "$(version kubernetes)" \
-    --namespace external-secrets \
-    --values platform/external-secrets/values.yaml
-} >rendered/external-secrets/external-secrets.yaml
-
-mkdir -p rendered/kyverno
-{
-  cat platform/kyverno/namespace.yaml
-  # The hooks are for upgrades and removal with Helm itself. Argo CD does both here.
-  helm template kyverno oci://ghcr.io/kyverno/charts/kyverno \
-    --version "$(version kyverno_chart)" \
-    --kube-version "$(version kubernetes)" \
-    --namespace kyverno \
-    --no-hooks --skip-tests \
-    --values platform/kyverno/values.yaml
-} >rendered/kyverno/kyverno.yaml
-
-mkdir -p rendered/argocd
-kubectl kustomize platform/argocd >rendered/argocd/argocd.yaml
-
-# Some charts ship empty Secrets that the software fills in itself. A Secret with content is refused.
+# Some charts ship empty Secrets that the software fills in itself. A Secret with content
+# is refused.
 for file in rendered/*/*.yaml; do
   if awk 'BEGIN { RS = "\n---\n" }
     /(^|\n)kind: Secret(\n|$)/ && /\n(data|stringData):/ { found = 1 }

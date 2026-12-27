@@ -1,0 +1,24 @@
+# What Prometheus measures, next to what the chart already does.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd
+spec:
+  namespaceSelector: {matchNames: [argocd]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: argocd-metrics}
+  endpoints:
+    - port: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cert-manager
+spec:
+  namespaceSelector: {matchNames: [cert-manager]}
+  selector:
+    matchLabels: {app.kubernetes.io/component: controller}
+  podMetricsEndpoints:
+    - port: http-metrics
+      # The labels "namespace" and "name" of a metric are those of the certificate.
+      honorLabels: true

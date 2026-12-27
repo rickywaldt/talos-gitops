@@ -1,0 +1,80 @@
+# promtool test rules. scripts/check-alerts.sh extracts rules.yaml from alerts.yaml.
+rule_files: [rules.yaml]
+evaluation_interval: 30s
+
+tests:
+  - name: A node that stops responding raises an alert after two minutes
+    interval: 30s
+    input_series:
+      - series: up{job="node-exporter", node="node-01"}
+        values: 1x20
+      - series: up{job="node-exporter", node="node-02"}
+        values: 1x4 0x16
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NodeDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: NodeDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: node-exporter, node: node-02}
+            exp_annotations:
+              summary: Node node-02 does not respond
+              description: >-
+                The cluster keeps running with two nodes, but not with one. Check the console of
+                the machine and "talosctl -n <address> dmesg".
+
+  - name: A short restart does not raise an alert
+    interval: 30s
+    input_series:
+      - series: up{job="node-exporter", node="node-01"}
+        values: 1x4 0x2 1x14
+    alert_rule_test:
+      - {eval_time: 4m, alertname: NodeDown, exp_alerts: []}
+      - {eval_time: 8m, alertname: NodeDown, exp_alerts: []}
+
+  # Time starts at 0 here, so the value is also the number of seconds until it expires.
+  - name: A certificate that is not renewed raises an alert, one that is due does not
+    interval: 5m
+    input_series:
+      - series: certmanager_certificate_expiration_timestamp_seconds{namespace="gateway", name="expires-in-20-days"}
+        values: 1728000x24
+      - series: certmanager_certificate_expiration_timestamp_seconds{namespace="gateway", name="expires-in-25-days"}
+        values: 2160000x24
+    promql_expr_test:
+      - expr: ALERTS{alertname="CertificateNotRenewed", alertstate="firing"}
+        eval_time: 90m
+        exp_samples:
+          - labels: >-
+              ALERTS{alertname="CertificateNotRenewed", alertstate="firing",
+              namespace="gateway", name="expires-in-20-days", severity="warning"}
+            value: 1
+
+  - name: An application that stays out of sync raises an alert, a quick sync does not
+    interval: 1m
+    input_series:
+      - series: argocd_app_info{name="stuck", sync_status="OutOfSync", health_status="Healthy"}
+        values: 1x30
+      - series: argocd_app_info{name="broken", sync_status="Synced", health_status="Degraded"}
+        values: 1x30
+      - series: argocd_app_info{name="fine", sync_status="Synced", health_status="Healthy"}
+        values: 1x30
+      - series: argocd_app_info{name="quick", sync_status="OutOfSync", health_status="Healthy"}
+        values: 1x5 stale
+    promql_expr_test:
+      - expr: count by (name) (ALERTS{alertname="ApplicationNotInSync", alertstate="firing"})
+        eval_time: 20m
+        exp_samples:
+          - {labels: '{name="stuck"}', value: 1}
+          - {labels: '{name="broken"}', value: 1}
+
+  - name: A measurement that stops raises an alert
+    interval: 1m
+    input_series:
+      - series: up{job="argocd-metrics", instance="10.0.0.1:8082"}
+        values: 0x20
+    promql_expr_test:
+      - expr: count by (job) (ALERTS{alertname="TargetDown", alertstate="firing"})
+        eval_time: 15m
+        exp_samples:
+          - {labels: '{job="argocd-metrics"}', value: 1}
