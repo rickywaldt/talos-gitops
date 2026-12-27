@@ -12,20 +12,21 @@ It is a lab, but built and tested as if other people depend on it.
 
 ```mermaid
 flowchart LR
-  you([You]) -- terraform apply --> vms
-  you -- pull request,<br/>checked by CI --> git[(This repository)]
+  you([You]) -- "terraform apply" --> ops
+  you -- "pull request,<br/>checked by CI" --> git[(This repository)]
   subgraph playground [iximiuz Labs playground]
     ops[ops-01<br/>tools, etcd backups]
-    subgraph vms [Three Talos nodes, control plane and worker]
-      argo[Argo CD] --> net[Cilium<br/>network, gateway]
+    subgraph nodes [Three Talos nodes]
+      argo[Argo CD]
+      argo --> net[Cilium<br/>network, gateway]
       argo --> sec[cert-manager<br/>External Secrets]
       argo --> pol[Policies<br/>Kyverno]
       argo --> mon[Prometheus, Loki<br/>Grafana]
       argo --> app[Demo application]
     end
-    ops -- installs and<br/>upgrades --> vms
+    ops -- "builds and<br/>upgrades" --> nodes
   end
-  argo -- every minute --> git
+  git -- "applied within<br/>two minutes" --> argo
 ```
 
 | | How | Why this way |
