@@ -62,6 +62,9 @@ done
 
 ./ops/release-talos-ownership.sh
 
+step "Make the first backup"
+sudo systemctl start etcd-backup.service
+
 step "Trust the CA of this cluster and test the platform"
 # Only the certificate, never the private key.
 kubectl -n cert-manager get secret internal-ca -o jsonpath='{.data.ca\.crt}' | base64 -d |

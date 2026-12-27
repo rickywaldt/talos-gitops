@@ -99,4 +99,8 @@ eventually "No alert is going off" 0 prometheus 'count(ALERTS{alertstate="firing
 eventually "The logs of the application are in Loki" 1 query loki:3100 /loki/api/v1/query \
   'sum(count_over_time({namespace="demo"}[1h])) > bool 0'
 
+# Backups.
+check "There is an etcd backup of the last two hours" yes \
+  "$([[ -n $(find "$HOME/etcd-backups" -name 'etcd-*.db' -size +1M -mmin -120 2>/dev/null) ]] && echo yes || echo no)"
+
 exit "$failed"
