@@ -17,3 +17,8 @@ prometheus: 3.17.0 # only for the alert tests in CI
 # cannot read this file.
 terraform: 1.17.3
 helm: v3.19.0
+k9s: v0.60.0
+kubens: v0.11.0
+yq: v4.55.1
+# From checksums-bsd of the release. Its other checksum file is not in a format Ansible reads.
+yq_sha256: 6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9

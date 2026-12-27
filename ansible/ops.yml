@@ -41,7 +41,15 @@
         dest: "{{ bin }}/kubectl"
         mode: "0755"
 
-    - name: Download Terraform, Helm and Hubble
+    - name: Install yq
+      become: true
+      ansible.builtin.get_url:
+        url: "https://github.com/mikefarah/yq/releases/download/{{ yq }}/yq_linux_amd64"
+        checksum: "sha256:{{ yq_sha256 }}"
+        dest: "{{ bin }}/yq"
+        mode: "0755"
+
+    - name: Download Terraform, Helm, Hubble, k9s and kubens
       ansible.builtin.get_url:
         url: "{{ item.url }}"
         checksum: "sha256:{{ item.sums }}"
@@ -54,6 +62,10 @@
           sums: "https://get.helm.sh/helm-{{ helm }}-linux-amd64.tar.gz.sha256sum"
         - url: "https://github.com/cilium/hubble/releases/download/{{ hubble }}/hubble-linux-amd64.tar.gz"
           sums: "https://github.com/cilium/hubble/releases/download/{{ hubble }}/hubble-linux-amd64.tar.gz.sha256sum"
+        - url: "https://github.com/derailed/k9s/releases/download/{{ k9s }}/k9s_Linux_amd64.tar.gz"
+          sums: "https://github.com/derailed/k9s/releases/download/{{ k9s }}/checksums.sha256"
+        - url: "https://github.com/ahmetb/kubectx/releases/download/{{ kubens }}/kubens_{{ kubens }}_linux_x86_64.tar.gz"
+          sums: "https://github.com/ahmetb/kubectx/releases/download/{{ kubens }}/checksums.txt"
       loop_control:
         label: "{{ item.url | basename }}"
 
@@ -76,23 +88,28 @@
         remote_src: true
         mode: "0755"
 
-    - name: Unpack Hubble
+    - name: Unpack Hubble, k9s and kubens
       become: true
       ansible.builtin.unarchive:
-        src: /tmp/hubble-linux-amd64.tar.gz
+        src: "/tmp/{{ item.file }}"
         dest: "{{ bin }}"
-        include: [hubble]
+        include: ["{{ item.tool }}"]
         remote_src: true
         owner: root
         group: root
         mode: "0755"
+      loop:
+        - {tool: hubble, file: hubble-linux-amd64.tar.gz}
+        - {tool: k9s, file: k9s_Linux_amd64.tar.gz}
+        - {tool: kubens, file: "kubens_{{ kubens }}_linux_x86_64.tar.gz"}
+      loop_control:
+        label: "{{ item.tool }}"
 
     - name: Point the shell at the cluster
       ansible.builtin.blockinfile:
         path: "{{ user_home }}/.bashrc"
         marker: "# {mark} talos-gitops"
         block: |
-          export KUBECONFIG={{ repo_dir }}/_out/kubeconfig
           export TALOSCONFIG={{ repo_dir }}/_out/talosconfig
           source <(kubectl completion bash)
           source <(talosctl completion bash)

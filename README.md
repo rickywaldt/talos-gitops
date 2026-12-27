@@ -80,9 +80,9 @@ When it is ready, the playground page has tabs that only you can open:
 | Grafana | `admin` | `kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' \| base64 -d` |
 | Demo app | | |
 
-`ops-01` is an Ubuntu machine next to the cluster, set up for `kubectl`, `talosctl` and
-`hubble`. Try `./ops/demo.sh`, or `curl -v https://demo.talos.internal` to see a certificate
-from the CA of the cluster.
+`ops-01` is an Ubuntu machine next to the cluster, set up for `kubectl`, `talosctl`, `hubble`,
+`k9s` (browse the cluster), `kubens` (switch namespace) and `yq`. Try `./ops/demo.sh`, or
+`curl -v https://demo.talos.internal` to see a certificate from the CA of the cluster.
 
 ## Change something
 
