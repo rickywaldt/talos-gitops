@@ -33,23 +33,29 @@ check "The cache refuses a client without the password" "NOAUTH Authentication r
 check "The browser tab reaches the application" 200 \
   "$(request --insecure --header "Host: ${app#https://}" --write-out '%{http_code}' https://127.0.0.1:8443)"
 
-# Policies. The API server refuses these, a dry run is enough to see it.
-refused() { # refused <description> <policy> <kubectl arguments...>
-  local what=$1 policy=$2 out
-  shift 2
-  out=$(kubectl "$@" --dry-run=server 2>&1)
-  if grep -q "ValidatingAdmissionPolicy '${policy}'" <<<"$out"; then
-    echo "PASS  $what"
+# Policies. The API server refuses these, a dry run is enough to see it. Each one breaks
+# exactly one rule, because the API server only mentions one.
+refused() { # refused <description> <policy>, with the manifest on standard input
+  local out
+  out=$(kubectl create --dry-run=server -f - 2>&1)
+  if grep -q "ValidatingAdmissionPolicy '$2'" <<<"$out"; then
+    echo "PASS  $1"
   else
-    echo "FAIL  $what: ${out}"
+    echo "FAIL  $1: ${out}"
     failed=1
   fi
 }
+deployment() { # deployment <image> <resources>
+  kubectl -n demo create deployment test --image="$1" --dry-run=client -o json |
+    jq --argjson resources "$2" '.spec.template.spec.containers[0].resources = $resources'
+}
+enough='{"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "32Mi"}}'
 refused "An image from an unknown source is refused" approved-images \
-  -n demo create deployment test --image=docker.io/library/nginx:1.29.0
+  < <(deployment docker.io/library/nginx:1.29.0 "$enough")
 refused "A container without resource settings is refused" resources-required \
-  -n demo create deployment test --image=ghcr.io/stefanprodan/podinfo:7.1.0
-refused "A namespace without an owner is refused" inventory-labels create namespace test
+  < <(deployment ghcr.io/stefanprodan/podinfo:7.1.0 '{}')
+refused "A namespace without an owner is refused" inventory-labels \
+  < <(kubectl create namespace test --dry-run=client -o json)
 
 # Network. The first one proves that the other two fail because of a rule.
 connect() { # connect <namespace> <workload> <host> <port>
