@@ -78,3 +78,14 @@ spec:
     - backendRefs:
         - name: frontend
           port: 80
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: frontend
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: frontend}
+  podMetricsEndpoints:
+    - port: http

@@ -56,6 +56,11 @@ playground:
       # Argo CD refuses to be shown inside another page.
       target: window
     - kind: http-port
+      name: Grafana
+      machine: ops-01
+      number: 3000
+      target: window
+    - kind: http-port
       name: Demo app
       machine: ops-01
       number: 8443

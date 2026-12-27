@@ -41,3 +41,20 @@ spec:
         - matchLabels: {app: frontend}
       toPorts:
         - ports: [{port: "6379", protocol: TCP}]
+---
+# Prometheus may read the metrics of the frontend.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend-metrics
+  namespace: demo
+spec:
+  endpointSelector:
+    matchLabels: {app: frontend}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports: [{port: "9898", protocol: TCP}]

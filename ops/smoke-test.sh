@@ -33,23 +33,29 @@ check "The cache refuses a client without the password" "NOAUTH Authentication r
 check "The browser tab reaches the application" 200 \
   "$(request --insecure --header "Host: ${app#https://}" --write-out '%{http_code}' https://127.0.0.1:8443)"
 
-# Policies. The API server refuses these, a dry run is enough to see it.
-refused() { # refused <description> <policy> <kubectl arguments...>
-  local what=$1 policy=$2 out
-  shift 2
-  out=$(kubectl "$@" --dry-run=server 2>&1)
-  if grep -q "ValidatingAdmissionPolicy '${policy}'" <<<"$out"; then
-    echo "PASS  $what"
+# Policies. The API server refuses these, a dry run is enough to see it. Each one breaks
+# exactly one rule, because the API server only mentions one.
+refused() { # refused <description> <policy>, with the manifest on standard input
+  local out
+  out=$(kubectl create --dry-run=server -f - 2>&1)
+  if grep -q "ValidatingAdmissionPolicy '$2'" <<<"$out"; then
+    echo "PASS  $1"
   else
-    echo "FAIL  $what: ${out}"
+    echo "FAIL  $1: ${out}"
     failed=1
   fi
 }
+deployment() { # deployment <image> <resources>
+  kubectl -n demo create deployment test --image="$1" --dry-run=client -o json |
+    jq --argjson resources "$2" '.spec.template.spec.containers[0].resources = $resources'
+}
+enough='{"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "32Mi"}}'
 refused "An image from an unknown source is refused" approved-images \
-  -n demo create deployment test --image=docker.io/library/nginx:1.29.0
+  < <(deployment docker.io/library/nginx:1.29.0 "$enough")
 refused "A container without resource settings is refused" resources-required \
-  -n demo create deployment test --image=ghcr.io/stefanprodan/podinfo:7.1.0
-refused "A namespace without an owner is refused" inventory-labels create namespace test
+  < <(deployment ghcr.io/stefanprodan/podinfo:7.1.0 '{}')
+refused "A namespace without an owner is refused" inventory-labels \
+  < <(kubectl create namespace test --dry-run=client -o json)
 
 # Network. The first one proves that the other two fail because of a rule.
 connect() { # connect <namespace> <workload> <host> <port>
@@ -64,5 +70,33 @@ check "The frontend does not reach Argo CD" closed \
   "$(connect demo deploy/frontend argocd-server.argocd 443)"
 check "Argo CD does not reach the cache" closed \
   "$(connect argocd deploy/argocd-redis cache.demo 6379)"
+
+# Monitoring.
+check "Grafana is reachable over HTTPS" 200 \
+  "$(request --write-out '%{http_code}' https://grafana.talos.internal/api/health)"
+# shellcheck disable=SC2329,SC2317 # called through eventually
+query() { # query <service:port> <path> <query>: the first value, asked through the API server
+  kubectl get --raw "/api/v1/namespaces/monitoring/services/$1/proxy$2?query=$(jq -rn --arg q "$3" '$q|@uri')" |
+    jq -r '.data.result[0].value[1] // "nothing"'
+}
+# shellcheck disable=SC2329,SC2317
+prometheus() { query monitoring-prometheus:9090 /api/v1/query "$1"; }
+# Right after a build, some software has not been measured or has not logged anything yet.
+eventually() { # eventually <description> <expected> <command...>
+  local what=$1 expected=$2 actual
+  shift 2
+  for _ in {1..24}; do
+    actual=$("$@")
+    [[ $actual != "$expected" ]] || break
+    sleep 5
+  done
+  check "$what" "$expected" "$actual"
+}
+eventually "Prometheus measures all three nodes" 3 prometheus 'sum(up{job="node-exporter"})'
+eventually "Prometheus can measure everything it should" 0 \
+  prometheus 'count(up == 0) or vector(0)'
+eventually "No alert is going off" 0 prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)'
+eventually "The logs of the application are in Loki" 1 query loki:3100 /loki/api/v1/query \
+  'sum(count_over_time({namespace="demo"}[1h])) > bool 0'
 
 exit "$failed"

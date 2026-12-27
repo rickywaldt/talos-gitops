@@ -9,6 +9,10 @@ external_secrets: 3.0.0
 kyverno: v1.20.0
 kyverno_chart: 3.10.0
 hubble: v1.20.6
+kube_prometheus_stack: 96.11.0
+loki: 22.8.0
+alloy: 1.17.0
+prometheus: 3.17.0 # only for the alert tests in CI
 # Argo CD and Gateway API: platform/{argocd,gateway-api}/kustomization.yaml, because Kustomize
 # cannot read this file.
 terraform: 1.17.3

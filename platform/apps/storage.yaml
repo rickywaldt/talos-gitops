@@ -1,0 +1,21 @@
+# Persistent volumes on the disks of the nodes.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: storage
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/rickywaldt/talos-gitops
+    targetRevision: main
+    path: rendered/storage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

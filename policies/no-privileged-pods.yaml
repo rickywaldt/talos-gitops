@@ -44,7 +44,8 @@ spec:
         && !variables.podSpec.?hostIPC.orValue(false)
       message: The network, processes and memory of the host are off limits.
     - expression: >-
-        variables.podSpec.?volumes.orValue([]).all(v, !has(v.hostPath))
+        !has(variables.podSpec.volumes) || variables.podSpec.volumes == null
+        || variables.podSpec.volumes.all(v, !has(v.hostPath))
       message: hostPath volumes are not allowed.
 ---
 apiVersion: admissionregistration.k8s.io/v1

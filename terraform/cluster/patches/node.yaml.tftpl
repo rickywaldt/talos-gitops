@@ -26,6 +26,12 @@ kind: Layer2VIPConfig
 name: ${vip}
 link: ens3
 ---
+# A folder for persistent volumes: /var/mnt/local-path-provisioner. See platform/storage.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: local-path-provisioner
+volumeType: directory
+---
 # Nodes are control plane and worker at once, so drop the NoSchedule taint.
 apiVersion: v1alpha1
 kind: KubeNodeConfig

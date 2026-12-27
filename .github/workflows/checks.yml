@@ -71,6 +71,21 @@ jobs:
       - name: This repository follows its own policies
         run: scripts/check-policies.sh
 
+  alerts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install promtool
+        run: |
+          version=$(sed -n 's/^prometheus: *\([^ ]*\).*/\1/p' versions.yaml)
+          file=prometheus-${version}.linux-amd64.tar.gz
+          url=https://github.com/prometheus/prometheus/releases/download/v${version}
+          curl -fsSLO "$url/$file"
+          curl -fsSL "$url/sha256sums.txt" | grep " $file\$" | sha256sum --check
+          sudo tar -xzf "$file" -C /usr/local/bin --strip-components=1 --wildcards '*/promtool'
+      - name: Alerts go off when they should, and only then
+        run: scripts/check-alerts.sh
+
   secrets:
     runs-on: ubuntu-24.04
     steps:

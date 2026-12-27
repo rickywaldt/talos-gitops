@@ -24,7 +24,7 @@ spec:
       expression: >-
         !(object.metadata.name in
         ['kube-system', 'kube-public', 'kube-node-lease', 'default', 'cilium-secrets',
-        'argocd', 'cert-manager', 'external-secrets', 'gateway', 'kyverno'])
+        'argocd', 'cert-manager', 'external-secrets', 'gateway', 'kyverno', 'monitoring'])
   variables:
     - name: networkPolicy
       expression: >-
