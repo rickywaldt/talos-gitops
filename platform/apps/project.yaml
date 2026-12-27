@@ -15,3 +15,24 @@ spec:
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"
+---
+# Applications that run on the platform. Limited to their own namespace on purpose: a pull
+# request for an application cannot change the platform.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Applications that run on the platform.
+  sourceRepos:
+    - https://github.com/rickywaldt/talos-gitops
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: demo
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: demo

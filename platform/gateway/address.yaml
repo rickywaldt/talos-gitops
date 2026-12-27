@@ -1,0 +1,17 @@
+# Cilium hands out these addresses to services of type LoadBalancer...
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: local
+spec:
+  blocks:
+    - start: 172.16.0.20
+      stop: 172.16.0.29
+---
+# ...and one node answers for them on the local network. If it fails, another takes over.
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: local
+spec:
+  loadBalancerIPs: true

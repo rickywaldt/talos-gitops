@@ -8,6 +8,11 @@
     bin: /usr/local/bin
     repo_dir: "{{ playbook_dir | dirname }}"
     user_home: "{{ ansible_facts['env']['HOME'] }}"
+    forwards:
+      # Argo CD, on the shared API address of the cluster.
+      - {name: argocd, port: 8080, target: "172.16.0.10:30443"}
+      # The gateway.
+      - {name: gateway, port: 8443, target: "172.16.0.20:443"}
   vars_files:
     - ../versions.yaml
 
@@ -79,40 +84,50 @@
           source <(talosctl completion bash)
 
     # The nodes are only reachable from ops-01, and the browser only reaches ops-01.
-    - name: Forward port 8080 to Argo CD on the shared address of the cluster
+    - name: Create the forwards for the browser tabs
       become: true
       ansible.builtin.copy:
-        dest: "/etc/systemd/system/{{ item.name }}"
-        content: "{{ item.content }}"
+        dest: "/etc/systemd/system/{{ item.0.name }}-forward.{{ item.1 }}"
+        content: "{{ units[item.1] }}"
         owner: root
         group: root
         mode: "0644"
-      loop:
-        - name: argocd-forward.socket
-          content: |
+      vars:
+        units:
+          socket: |
             [Socket]
-            ListenStream=0.0.0.0:8080
+            ListenStream=0.0.0.0:{{ item.0.port }}
             [Install]
             WantedBy=sockets.target
-        - name: argocd-forward.service
-          content: |
+          service: |
             [Unit]
-            Requires=argocd-forward.socket
-            After=argocd-forward.socket
+            Requires={{ item.0.name }}-forward.socket
+            After={{ item.0.name }}-forward.socket
             [Service]
-            ExecStart=/usr/lib/systemd/systemd-socket-proxyd 172.16.0.10:30443
+            ExecStart=/usr/lib/systemd/systemd-socket-proxyd {{ item.0.target }}
             DynamicUser=yes
             PrivateTmp=yes
+      loop: "{{ forwards | product(['socket', 'service']) }}"
       loop_control:
-        label: "{{ item.name }}"
+        label: "{{ item.0.name }}-forward.{{ item.1 }}"
 
-    - name: Start the forward to Argo CD
+    - name: Start the forwards
       become: true
       ansible.builtin.systemd_service:
-        name: argocd-forward.socket
+        name: "{{ item.name }}-forward.socket"
         state: started
         enabled: true
         daemon_reload: true
+      loop: "{{ forwards }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Resolve the names behind the gateway
+      become: true
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '\sdemo\.talos\.internal$'
+        line: 172.16.0.20 demo.talos.internal
 
     - name: Harden the SSH server
       become: true

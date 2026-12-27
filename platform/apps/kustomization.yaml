@@ -7,3 +7,20 @@ resources:
   - project.yaml
   - argocd.yaml
   - cilium.yaml
+  - cert-manager.yaml
+  - external-secrets.yaml
+  - pki.yaml
+  - gateway.yaml
+  - demo.yaml
+
+patches:
+  # Everything is created at once during a build, so an application can arrive before the
+  # definitions it needs. Keep trying, with the newest commit, instead of managing an order.
+  - target: {kind: Application}
+    patch: |-
+      - op: add
+        path: /spec/syncPolicy/retry
+        value:
+          limit: -1
+          refresh: true
+          backoff: {duration: 5s, factor: 2, maxDuration: 1m}

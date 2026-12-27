@@ -59,6 +59,13 @@ data "talos_machine_configuration" "node" {
       name       = "cilium"
       manifest   = file("${path.module}/../../rendered/cilium/cilium.yaml")
     }),
+    # Cilium only looks for these definitions when it starts.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeInlineManifestConfig"
+      name       = "cilium-gateway-api"
+      manifest   = file("${path.module}/../../rendered/cilium/gateway-api.yaml")
+    }),
   ]
 }
 

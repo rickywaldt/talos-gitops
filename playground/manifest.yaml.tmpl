@@ -55,6 +55,13 @@ playground:
       tls: true
       # Argo CD refuses to be shown inside another page.
       target: window
+    - kind: http-port
+      name: Demo app
+      machine: ops-01
+      number: 8443
+      tls: true
+      # The gateway picks the application by name.
+      hostRewrite: demo.talos.internal
     - kind: serial-console
       machine: node-01
       name: node-01
