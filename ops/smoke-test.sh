@@ -65,4 +65,19 @@ check "The frontend does not reach Argo CD" closed \
 check "Argo CD does not reach the cache" closed \
   "$(connect argocd deploy/argocd-redis cache.demo 6379)"
 
+# Monitoring.
+check "Grafana is reachable over HTTPS" 200 \
+  "$(request --write-out '%{http_code}' https://grafana.talos.internal/api/health)"
+query() { # query <service:port> <path> <query>: the first value, asked through the API server
+  kubectl get --raw "/api/v1/namespaces/monitoring/services/$1/proxy$2?query=$(jq -rn --arg q "$3" '$q|@uri')" |
+    jq -r '.data.result[0].value[1] // "nothing"'
+}
+prometheus() { query monitoring-prometheus:9090 /api/v1/query "$1"; }
+check "Prometheus can measure everything it should" 0 "$(prometheus 'count(up == 0) or vector(0)')"
+check "Prometheus measures all three nodes" 3 "$(prometheus 'sum(up{job="node-exporter"})')"
+check "No alert is going off" 0 \
+  "$(prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)')"
+lines=$(query loki:3100 /loki/api/v1/query 'sum(count_over_time({namespace="demo"}[1h]))')
+check "The logs of the application are in Loki" yes "$([[ $lines =~ ^[1-9] ]] && echo yes || echo "$lines")"
+
 exit "$failed"
