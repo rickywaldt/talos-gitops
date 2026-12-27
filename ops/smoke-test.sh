@@ -92,7 +92,7 @@ eventually() { # eventually <description> <expected> <command...>
   done
   check "$what" "$expected" "$actual"
 }
-eventually "Prometheus measures all three nodes" 3 prometheus 'sum(up{job="node-exporter"})'
+eventually "Prometheus measures all three nodes" 3 prometheus 'count(count by (node) (up{job="node-exporter"} == 1))'
 eventually "Prometheus can measure everything it should" 0 \
   prometheus 'count(up == 0) or vector(0)'
 eventually "No alert is going off" 0 prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)'

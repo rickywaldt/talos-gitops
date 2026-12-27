@@ -35,7 +35,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(up{job=\"node-exporter\"})",
+          "expr": "count(count by (node) (up{job=\"node-exporter\"} == 1))",
           "instant": true
         }
       ],
