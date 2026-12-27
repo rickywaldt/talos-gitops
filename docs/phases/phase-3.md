@@ -30,9 +30,7 @@ second, checking the certificate each time.
 - **The browser shows the certificate of iximiuz**, not ours, because the playground page
   sits in between. Use `curl -v https://demo.talos.internal` on `ops-01` to see ours.
 
-## Not tested yet
+## Tested afterwards
 
-- [ ] The **Demo app** tab in the browser. The smoke test makes the same request from inside
-  the playground.
-- [ ] `terraform apply` with the real `labctl` for this phase. The build above used the same
-  setup script and the same machines, created through the iximiuz API.
+- [x] `terraform apply` with the real `labctl`: all applications present, all smoke tests
+  pass

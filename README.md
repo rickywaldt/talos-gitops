@@ -4,8 +4,9 @@ A three-node Kubernetes platform on Talos Linux, built entirely from this reposi
 with one command. It runs on bare VMs in an [iximiuz Labs](https://labs.iximiuz.com)
 playground.
 
-**Status:** phase 3 of 7. You get a highly available cluster, managed from Git by Argo CD,
-with its own certificate authority, generated secrets and a demo application over HTTPS.
+**Status:** phase 4 of 7. You get a highly available cluster, managed from Git by Argo CD,
+with its own certificate authority, generated secrets, enforced policies, network isolation
+and a demo application over HTTPS.
 See [docs/phases](docs/phases) for test results.
 
 ## Build it
@@ -62,7 +63,9 @@ Change it here, not in the cluster: Argo CD reverts manual changes within second
    needs Helm and kubectl, which `ops-01` has.
 3. Commit both and open a pull request. The diff in `rendered/` is exactly what will change
    in the cluster. CI fails if you forgot to render.
-4. After the merge, Argo CD applies it within two minutes.
+4. CI also checks everything against the [policies](policies). A new image source or
+   namespace label is the usual reason for a failure.
+5. After the merge, Argo CD applies it within two minutes.
 
 To test a branch first, build a cluster that follows it:
 `terraform apply -var git_ref=<branch>`.
