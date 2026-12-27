@@ -3,6 +3,13 @@
 # Safe to run again. Everything it prints also ends up in ~/setup.log.
 set -euo pipefail
 umask 077
+# The repository is often cloned on the machine that runs "terraform apply" too. From there,
+# the nodes are out of reach, and this script would wait for them forever.
+if [[ $(uname -n) != ops-01 ]]; then
+  echo "Run this on ops-01, not on $(uname -n). Nothing was changed." >&2
+  echo "Open the ops-01 tab of the playground, then: cd ~/talos-gitops && ./ops/setup.sh" >&2
+  exit 1
+fi
 exec > >(tee -a "$HOME/setup.log") 2>&1
 cd "$(dirname "$0")/.."
 trap 'echo "FAILED at line $LINENO after ${SECONDS}s"' ERR
