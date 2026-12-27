@@ -21,7 +21,7 @@
     - name: Install packages
       become: true
       ansible.builtin.apt:
-        name: [unzip, jq, fzf]
+        name: [unzip, jq]
         update_cache: true
         cache_valid_time: 3600
 
