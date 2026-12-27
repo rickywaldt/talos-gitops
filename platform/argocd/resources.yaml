@@ -26,10 +26,12 @@ spec:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {memory: 768Mi}
       initContainers:
+        # Copies the argocd program. That file counts as memory until it is on disk, so the
+        # limit has to be larger than the file: 128Mi worked on one node and not on another.
         - name: copyutil
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            limits: {memory: 512Mi}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -60,7 +62,7 @@ spec:
         - name: secret-init
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            limits: {memory: 256Mi}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -104,4 +106,4 @@ spec:
         - name: copyutil
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            limits: {memory: 512Mi}

@@ -35435,7 +35435,7 @@ spec:
         name: copyutil
         resources:
           limits:
-            memory: 128Mi
+            memory: 512Mi
           requests:
             cpu: 10m
             memory: 32Mi
@@ -35691,7 +35691,7 @@ spec:
         name: secret-init
         resources:
           limits:
-            memory: 128Mi
+            memory: 256Mi
           requests:
             cpu: 10m
             memory: 32Mi
@@ -36105,7 +36105,7 @@ spec:
         name: copyutil
         resources:
           limits:
-            memory: 128Mi
+            memory: 512Mi
           requests:
             cpu: 10m
             memory: 32Mi
