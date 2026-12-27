@@ -6,7 +6,7 @@ kind: ValidatingPolicy
 metadata:
   name: inventory-labels
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny, Audit]
   # Let the API server check this itself, so that it does not depend on Kyverno being up:
   # docs/adr/0008-policies-in-the-api-server.md
   autogen:

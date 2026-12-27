@@ -5,7 +5,7 @@ kind: ValidatingPolicy
 metadata:
   name: approved-images
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny, Audit]
   # Let the API server check this itself, so that it does not depend on Kyverno being up:
   # docs/adr/0008-policies-in-the-api-server.md
   autogen:
@@ -22,7 +22,7 @@ spec:
       - apiGroups: [""]
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
-        resources: [pods, pods/ephemeralcontainers]
+        resources: [pods]
       - apiGroups: [apps]
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
@@ -39,9 +39,7 @@ spec:
         object.spec.template.spec
     - name: containers
       expression: >-
-        variables.podSpec.containers
-        + variables.podSpec.?initContainers.orValue([])
-        + variables.podSpec.?ephemeralContainers.orValue([])
+        variables.podSpec.containers + variables.podSpec.?initContainers.orValue([])
     # Written as organisation, not only as registry: anyone can publish on ghcr.io.
     - name: approved
       expression: >-
