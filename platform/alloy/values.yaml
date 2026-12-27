@@ -68,9 +68,9 @@ configReloader:
     requests: {cpu: 10m, memory: 32Mi}
     limits: {memory: 128Mi}
 # The chart lets it read every Secret in the cluster by default. It only has to find pods.
+# Two rules for one thing, because the chart breaks when one of the lists is empty.
 rbac:
   rules:
-    - apiGroups: [""]
-      resources: [pods]
-      verbs: [get, list, watch]
-  clusterRules: []
+    - {apiGroups: [""], resources: [pods], verbs: [get]}
+  clusterRules:
+    - {apiGroups: [""], resources: [pods], verbs: [list, watch]}
