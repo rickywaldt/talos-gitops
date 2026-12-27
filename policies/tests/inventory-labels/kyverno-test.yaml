@@ -6,12 +6,12 @@ policies: [../../inventory-labels.yaml]
 resources: [resources.yaml]
 results:
   - policy: inventory-labels
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Namespace
     resources: [good]
     result: pass
   - policy: inventory-labels
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Namespace
     resources: [no-labels, no-environment, empty-owner]
     result: fail

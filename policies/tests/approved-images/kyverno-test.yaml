@@ -6,17 +6,17 @@ policies: [../../approved-images.yaml]
 resources: [resources.yaml]
 results:
   - policy: approved-images
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Deployment
     resources: [demo/good-tag, demo/good-digest]
     result: pass
   - policy: approved-images
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Deployment
     resources: [demo/unknown-registry, demo/look-alike, demo/short-name, demo/latest, demo/no-tag]
     result: fail
   - policy: approved-images
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: CronJob
     resources: [demo/cronjob-latest]
     result: fail

@@ -1,21 +1,15 @@
 # Every container says how much CPU and memory it needs, and has a memory limit.
 # There is no CPU limit on purpose: it slows a container down even when the node is idle.
 # ISO 27001:2022 A.8.6 Capacity management
-apiVersion: policies.kyverno.io/v1
-kind: ValidatingPolicy
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
 metadata:
   name: resources-required
+  labels:
+    reports.kyverno.io/enabled: "true"
 spec:
-  validationActions: [Deny, Audit]
-  # Let the API server check this itself, so that it does not depend on Kyverno being up:
-  # docs/adr/0008-policies-in-the-api-server.md
-  autogen:
-    podControllers:
-      controllers: []
-    validatingAdmissionPolicy:
-      enabled: true
   matchConstraints:
-    # Cilium runs in kube-system and cannot work without these privileges.
+    # kube-system holds Cilium and the control plane, which need more than this allows.
     namespaceSelector:
       matchExpressions:
         - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
@@ -52,3 +46,11 @@ spec:
         !(c.?resources.?requests.?cpu.hasValue()
         && c.?resources.?requests.?memory.hasValue()
         && c.?resources.?limits.?memory.hasValue())).map(c, c.name).join(', ')
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: resources-required
+spec:
+  policyName: resources-required
+  validationActions: [Deny, Audit]

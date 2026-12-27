@@ -6,12 +6,12 @@ policies: [../../resources-required.yaml]
 resources: [resources.yaml]
 results:
   - policy: resources-required
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Deployment
     resources: [demo/good]
     result: pass
   - policy: resources-required
-    isValidatingPolicy: true
+    isValidatingAdmissionPolicy: true
     kind: Deployment
     resources: [demo/nothing-set, demo/no-memory-limit, demo/no-cpu-request, demo/init-container-forgotten]
     result: fail

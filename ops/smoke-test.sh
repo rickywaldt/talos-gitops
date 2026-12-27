@@ -38,7 +38,7 @@ refused() { # refused <description> <policy> <kubectl arguments...>
   local what=$1 policy=$2 out
   shift 2
   out=$(kubectl "$@" --dry-run=server 2>&1)
-  if grep -q "ValidatingAdmissionPolicy '\?vpol-${policy}" <<<"$out"; then
+  if grep -q "ValidatingAdmissionPolicy '${policy}'" <<<"$out"; then
     echo "PASS  $what"
   else
     echo "FAIL  $what: ${out}"

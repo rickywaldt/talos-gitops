@@ -1,20 +1,14 @@
 # Only images from sources we trust, with a fixed version.
 # ISO 27001:2022 A.8.19 Installation of software on operational systems
-apiVersion: policies.kyverno.io/v1
-kind: ValidatingPolicy
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
 metadata:
   name: approved-images
+  labels:
+    reports.kyverno.io/enabled: "true"
 spec:
-  validationActions: [Deny, Audit]
-  # Let the API server check this itself, so that it does not depend on Kyverno being up:
-  # docs/adr/0008-policies-in-the-api-server.md
-  autogen:
-    podControllers:
-      controllers: []
-    validatingAdmissionPolicy:
-      enabled: true
   matchConstraints:
-    # Cilium runs in kube-system and cannot work without these privileges.
+    # kube-system holds Cilium and the control plane, which need more than this allows.
     namespaceSelector:
       matchExpressions:
         - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system]}
@@ -65,3 +59,11 @@ spec:
         variables.containers.all(c, c.image.contains('@sha256:')
         || (c.image.split('/').reverse()[0].contains(':') && !c.image.endsWith(':latest')))
       message: Give every image a fixed version, not "latest".
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: approved-images
+spec:
+  policyName: approved-images
+  validationActions: [Deny, Audit]

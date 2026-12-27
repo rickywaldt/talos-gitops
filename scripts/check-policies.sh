@@ -4,10 +4,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# kube-system is excluded in the policies themselves, but the CLI does not know the labels
-# of a namespace that it only sees by name.
-files=()
-for file in rendered/*/*.yaml platform/{gateway,pki}/*.yaml apps/*/*.yaml; do
-  [[ $file == rendered/cilium/* ]] || files+=(--resource "$file")
+# Only the kinds that the policies look at: the CLI stops at kinds it does not know. Cilium
+# runs in kube-system, which the policies exclude.
+resources=$(mktemp --suffix=.yaml)
+trap 'rm -f "$resources"' EXIT
+for file in rendered/*/*.yaml platform/gateway/*.yaml apps/*/*.yaml; do
+  [[ $file != rendered/cilium/* ]] || continue
+  awk 'BEGIN { RS = "\n---\n" }
+    /(^|\n)kind: (Namespace|Pod|Deployment|StatefulSet|DaemonSet|Job|CronJob)(\n|$)/ {
+      printf "---\n%s\n", $0
+    }' "$file" >>"$resources"
 done
-kyverno apply policies/*-*.yaml "${files[@]}"
+echo "Checking $(grep -c '^kind: ' "$resources") resources"
+kyverno apply policies/*-*.yaml --resource "$resources"

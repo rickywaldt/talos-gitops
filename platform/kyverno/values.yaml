@@ -1,5 +1,5 @@
 # One copy of each part. The API server checks the policies itself, so nothing is blocked
-# when Kyverno is down: docs/adr/0008-policies-in-the-api-server.md
+# or allowed by mistake when Kyverno is down: docs/adr/0008-policies-in-the-api-server.md
 admissionController:
   replicas: 1
 backgroundController:

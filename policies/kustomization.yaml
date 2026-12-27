@@ -1,4 +1,8 @@
 # The policies of the platform. Each one has good and bad examples in tests/.
+#
+# The API server checks the first four itself, so they do not depend on Kyverno. Kyverno
+# tests them in CI, reports on them, and creates the network rules of the last one:
+# docs/adr/0008-policies-in-the-api-server.md
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

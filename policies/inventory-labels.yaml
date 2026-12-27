@@ -1,19 +1,13 @@
 # Every namespace says who is responsible for it and what it is for. This makes the
 # inventory a single command: kubectl get namespaces -L owner,environment
 # ISO 27001:2022 A.5.9 Inventory of information and other associated assets
-apiVersion: policies.kyverno.io/v1
-kind: ValidatingPolicy
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
 metadata:
   name: inventory-labels
+  labels:
+    reports.kyverno.io/enabled: "true"
 spec:
-  validationActions: [Deny, Audit]
-  # Let the API server check this itself, so that it does not depend on Kyverno being up:
-  # docs/adr/0008-policies-in-the-api-server.md
-  autogen:
-    podControllers:
-      controllers: []
-    validatingAdmissionPolicy:
-      enabled: true
   matchConstraints:
     resourceRules:
       - apiGroups: [""]
@@ -30,3 +24,11 @@ spec:
     - expression: >-
         ['owner', 'environment'].all(label, object.metadata.?labels[?label].orValue('') != '')
       message: Give the namespace the labels "owner" and "environment".
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: inventory-labels
+spec:
+  policyName: inventory-labels
+  validationActions: [Deny, Audit]
