@@ -1,6 +1,6 @@
 # Single source of truth for versions, read by Terraform, Ansible and scripts/render.sh.
 # Kubernetes stays on 1.36: docs/adr/0002-kubernetes-version.md
-talos: v1.14.7
+talos: v1.14.9
 talos_schematic: ab1024449cff00f2e27caee13298635e8fd178c6079d4de34a9370a55a54b938
 kubernetes: v1.36.8
 cilium: 1.20.6
