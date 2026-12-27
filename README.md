@@ -80,9 +80,32 @@ When it is ready, the playground page has tabs that only you can open:
 | Grafana | `admin` | `kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' \| base64 -d` |
 | Demo app | | |
 
-`ops-01` is an Ubuntu machine next to the cluster, set up for `kubectl`, `talosctl`, `hubble`,
-`k9s` (browse the cluster), `kubens` (switch namespace) and `yq`. Try `./ops/demo.sh`, or
-`curl -v https://demo.talos.internal` to see a certificate from the CA of the cluster.
+## Work on it
+
+The repository ends up on two machines, and each has its own job:
+
+| Machine | Use it for |
+| --- | --- |
+| **Yours**, where you cloned this repository | `terraform apply` and `terraform destroy`, nothing else |
+| **`ops-01`**, a tab in the playground | Everything on the cluster: `ops/setup.sh`, the tools below and the [runbooks](docs/runbooks) |
+
+Only `ops-01` can reach the nodes. The build clones the repository there, to
+`~/talos-gitops`, and installs these tools:
+
+| Tool | Use it to | Try |
+| --- | --- | --- |
+| `k9s` | Browse the cluster: pods, logs, events | `k9s -A -c pods` |
+| `kubectl` | Ask or change anything in Kubernetes | `kubectl get nodes` |
+| `kubens` | Switch to another namespace | `kubens demo` |
+| `talosctl` | Look inside a node, which has no shell or SSH | `talosctl -n 172.16.0.11 dmesg` |
+| `hubble` | See network traffic, and what was blocked | [Two commands](docs/phases/phase-4.md) |
+| `helm` | Render charts, never to install them | `scripts/render.sh` |
+| `yq`, `jq` | Read YAML and JSON | `yq .talos versions.yaml` |
+
+![All pods of the cluster in k9s](docs/images/k9s.webp)
+
+Two more things to try: `./ops/demo.sh` is a one-minute tour, and
+`curl -v https://demo.talos.internal` shows a certificate from the CA of the cluster.
 
 ## Change something
 
