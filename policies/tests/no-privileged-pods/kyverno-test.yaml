@@ -8,7 +8,7 @@ results:
   - policy: no-privileged-pods
     isValidatingAdmissionPolicy: true
     kind: Pod
-    resources: [demo/good]
+    resources: [demo/good, demo/good-empty-volumes]
     result: pass
   - policy: no-privileged-pods
     isValidatingAdmissionPolicy: true

@@ -11,6 +11,17 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
+  name: good-empty-volumes
+  namespace: demo
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/stefanprodan/podinfo:7.1.0
+  volumes:
+---
+apiVersion: v1
+kind: Pod
+metadata:
   name: privileged
   namespace: demo
 spec:
