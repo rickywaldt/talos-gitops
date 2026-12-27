@@ -78630,7 +78630,7 @@ spec:
             - name: GF_UNIFIED_STORAGE_INDEX_PATH
               value: /var/lib/grafana-search/bleve
             - name: GOMEMLIMIT
-              value: "460MiB"
+              value: "691MiB"
           livenessProbe:
             failureThreshold: 10
             httpGet:
