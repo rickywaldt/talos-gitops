@@ -35,7 +35,7 @@ https://demo.talos.internal about four times per second.
 
 ## Not tested yet
 
-- [ ] The **Grafana** tab in the browser, and how the dashboard looks. The queries of all
-  panels were tested through the API of Grafana.
+- [x] How the dashboard looks: checked in phase 6. One title was cut off, and a replaced node
+  was shown twice. Both are fixed.
 - [ ] `terraform apply` with the real `labctl` for this phase. The build above used the same
   setup script and the same machines, created through the iximiuz API.
