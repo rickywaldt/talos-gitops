@@ -79,11 +79,22 @@ query() { # query <service:port> <path> <query>: the first value, asked through 
     jq -r '.data.result[0].value[1] // "nothing"'
 }
 prometheus() { query monitoring-prometheus:9090 /api/v1/query "$1"; }
-check "Prometheus can measure everything it should" 0 "$(prometheus 'count(up == 0) or vector(0)')"
-check "Prometheus measures all three nodes" 3 "$(prometheus 'sum(up{job="node-exporter"})')"
-check "No alert is going off" 0 \
-  "$(prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)')"
-lines=$(query loki:3100 /loki/api/v1/query 'sum(count_over_time({namespace="demo"}[1h]))')
-check "The logs of the application are in Loki" yes "$([[ $lines =~ ^[1-9] ]] && echo yes || echo "$lines")"
+# Right after a build, some software has not been measured or has not logged anything yet.
+eventually() { # eventually <description> <expected> <command...>
+  local what=$1 expected=$2 actual
+  shift 2
+  for _ in {1..24}; do
+    actual=$("$@")
+    [[ $actual != "$expected" ]] || break
+    sleep 5
+  done
+  check "$what" "$expected" "$actual"
+}
+eventually "Prometheus measures all three nodes" 3 prometheus 'sum(up{job="node-exporter"})'
+eventually "Prometheus can measure everything it should" 0 \
+  prometheus 'count(up == 0) or vector(0)'
+eventually "No alert is going off" 0 prometheus 'count(ALERTS{alertstate="firing"}) or vector(0)'
+eventually "The logs of the application are in Loki" 1 query loki:3100 /loki/api/v1/query \
+  'sum(count_over_time({namespace="demo"}[1h])) > bool 0'
 
 exit "$failed"
